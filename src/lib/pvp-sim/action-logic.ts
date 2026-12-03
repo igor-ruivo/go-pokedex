@@ -332,6 +332,21 @@ export const decideAction = (
 	const bestCycleDamage = bestChargedDamage + fastDamage * Math.ceil(best.energy / poke.fastMove.energyGain);
 	let minimumCycleThreshold = 2;
 
+	// If it will take multiple best Charged Attacks to KO, prefer a self buffing move if available
+	if (
+		poke.activeChargedMoves.length > 1 &&
+		!best.selfBuffing &&
+		opponent.hp / bestChargedDamage > 1 &&
+		opponent.hp / bestCycleDamage > 0.8
+	) {
+		const selfBuffMove = poke.activeChargedMoves.find((m) => m != best && m.selfBuffing && m.energy <= poke.energy);
+
+		if (selfBuffMove && selfBuffMove.dpe / best.dpe > 0.6 && selfBuffMove.energy - best.energy <= 10) {
+			const moveIndex = poke.chargedMoves.indexOf(selfBuffMove);
+			return chargedAction(battle, poke, moveIndex);
+		}
+	}
+
 	// Prefer non-debuffing moves when it will take multiple to KO
 	if (
 		best.selfDebuffing &&
@@ -800,7 +815,7 @@ export const decideAction = (
 
 	// Aegislash (Shield) builds energy to spend fewer turns in Blade form
 	if (poke.activeFormId === 'aegislash_shield' && poke.energy < 100 - poke.fastMove.energyGain / 2) {
-		if (poke.bestChargedMove!.damage < opponent.hp) return undefined;
+		if (best.damage < opponent.hp) return undefined;
 	}
 
 	return chargedAction(battle, poke, poke.chargedMoves.indexOf(planned()));
