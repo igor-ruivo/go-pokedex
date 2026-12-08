@@ -30,6 +30,7 @@ export const LEAGUE_ICON: Record<string, string> = {
 	'halloweenmega-1500': `${CUPS}halloween-mega.png`,
 	'laic2027-1500': `${CUPS}laic.png`,
 	'laic2027gbl-1500': `${CUPS}laic.png`,
+	'mountain-1500': `${CUPS}mountainCup_icon.png`,
 };
 
 // Each one is the icon's own dominant, identity-carrying color — computed
@@ -61,6 +62,7 @@ const LEAGUE_COLOR: Record<string, string> = {
 	// and here together whenever it rotates).
 	'laic2027-1500': '#3077e8',
 	'laic2027gbl-1500': '#3077e8',
+	'mountain-1500': '#663a1d',
 };
 
 // Deterministic fallback for any active league id with no curated color
