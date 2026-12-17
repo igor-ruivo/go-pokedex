@@ -10,6 +10,7 @@ export type BonusIconKey =
 	| 'dailyIncense'
 	| 'incense'
 	| 'starPiece'
+	| 'goldenRazz'
 	| 'lure'
 	| 'trade'
 	| 'camera'
@@ -27,6 +28,8 @@ export type BonusIconKey =
 	| 'luckyEgg'
 	| 'luckyTrinket'
 	| 'superIncubator'
+	| 'incubator'
+	| 'timedIncubator'
 	| 'maxParticles'
 	| 'remoteRaidPass'
 	| 'raidPass'
@@ -49,6 +52,7 @@ export const BONUS_ICON_URL: Record<BonusIconKey, string> = {
 	dailyIncense: '/images/bonuses/incense.png',
 	incense: '/images/bonuses/incense-plain.png',
 	starPiece: '/images/bonuses/starpiece.png',
+	goldenRazz: '/images/bonuses/golden-razz-berry.png',
 	lure: '/images/bonuses/lure-module.png',
 	trade: '/images/bonuses/trade.png',
 	camera: '/images/bonuses/camera.png',
@@ -66,6 +70,8 @@ export const BONUS_ICON_URL: Record<BonusIconKey, string> = {
 	luckyEgg: '/images/bonuses/lucky-egg.png',
 	luckyTrinket: '/images/bonuses/lucky-trinket.png',
 	superIncubator: '/images/bonuses/super-incubator.png',
+	incubator: '/images/bonuses/egg-incubator.png',
+	timedIncubator: '/images/bonuses/timed-incubator.png',
 	maxParticles: '/images/bonuses/max-particles.png',
 	remoteRaidPass: '/images/bonuses/remote-raid-pass.png',
 	raidPass: '/images/bonuses/raid-pass.png',
@@ -93,6 +99,9 @@ const RULES: ReadonlyArray<readonly [BonusIconKey, (text: string) => boolean]> =
 	['luckyEgg', (t) => /lucky egg/i.test(t)],
 	['luckyTrinket', (t) => /lucky trinket/i.test(t)],
 	['superIncubator', (t) => /super incubator/i.test(t)],
+	// Timed Incubators have their own picture; the plain one is only an Incubator or Egg Incubator (not a Super or a Timed one)
+	['timedIncubator', (t) => /\btimed\s+(?:egg\s+)?incubators?\b/i.test(t)],
+	['incubator', (t) => /(?<!\b(?:super|timed)\s)\bincubators?\b/i.test(t.replace(/egg\s+incubators?/gi, 'incubator'))],
 	['maxParticles', (t) => /max particles?/i.test(t)],
 	['remoteRaidPass', (t) => /remote raid/i.test(t)],
 	['raidPass', (t) => /(?<!remote )raid pass/i.test(t)],
@@ -107,10 +116,11 @@ const RULES: ReadonlyArray<readonly [BonusIconKey, (text: string) => boolean]> =
 	['trade', (t) => /\btrad(?:e|es|ing)\b/i.test(t)],
 	['camera', (t) => /snapshots?/i.test(t)],
 	['stickers', (t) => /stickers?/i.test(t)],
-	['egg', (t) => /\beggs?\b/i.test(t.replace(/lucky eggs?/gi, '')) || /hatch/i.test(t)],
+	['egg', (t) => /\beggs?\b/i.test(t.replace(/lucky eggs?|egg incubators?/gi, '')) || /hatch/i.test(t)],
 	['xp', (t) => /\bxp\b/i.test(t)],
 	['stardust', (t) => /stardust/i.test(t)],
 	['starPiece', (t) => /star piece/i.test(t)],
+	['goldenRazz', (t) => /golden razz/i.test(t)],
 	['ultraBall', (t) => /ultra ball/i.test(t)],
 	['coinBag', (t) => /coin bags?/i.test(t)],
 	['pokeCoin', (t) => /pok[eé]\s*coins?\b(?!\s*bags?)/i.test(t)],

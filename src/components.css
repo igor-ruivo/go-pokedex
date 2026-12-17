@@ -7305,6 +7305,8 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 	img:not(
 		[data-icon='xp'],
 		[data-icon='superIncubator'],
+		[data-icon='incubator'],
+		[data-icon='timedIncubator'],
 		[data-icon='maxParticles'],
 		[data-icon='powerSpot'],
 		[data-icon='megaEnergy']
