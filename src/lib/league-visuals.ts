@@ -31,6 +31,7 @@ export const LEAGUE_ICON: Record<string, string> = {
 	'laic2027-1500': `${CUPS}laic.png`,
 	'laic2027gbl-1500': `${CUPS}laic.png`,
 	'mountain-1500': `${CUPS}mountainCup_icon.png`,
+	'holiday-1500': `${CUPS}holiday_league_icon.png`,
 };
 
 // Each one is the icon's own dominant, identity-carrying color — computed
@@ -63,6 +64,7 @@ const LEAGUE_COLOR: Record<string, string> = {
 	'laic2027-1500': '#3077e8',
 	'laic2027gbl-1500': '#3077e8',
 	'mountain-1500': '#663a1d',
+	'holiday-1500': '#005739',
 };
 
 // Deterministic fallback for any active league id with no curated color
@@ -147,6 +149,8 @@ const CUP_TITLE_KEY: Partial<Record<string, GameTranslatorKeys>> = {
 	color: GameTranslatorKeys.ColorCupTitle,
 	fantasy: GameTranslatorKeys.FantasyCupTitle,
 	halloween: GameTranslatorKeys.HalloweenCupTitle,
+	holiday: GameTranslatorKeys.HolidayCupTitle,
+	mountain: GameTranslatorKeys.MountainCupTitle,
 	catch: GameTranslatorKeys.CatchCupTitle,
 };
 

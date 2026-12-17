@@ -19,6 +19,7 @@ const SOLO_FILES = {
 	'laic2027-1500': `${ROOT}/cups/laic.png`,
 	'laic2027gbl-1500': `${ROOT}/cups/laic.png`,
 	'mountain-1500': `${ROOT}/cups/mountainCup_icon.png`,
+	'holiday-1500': `${ROOT}/cups/holiday_league_icon.png`,
 };
 // These three share one template (medal shape, white background, gray metal
 // ring, identical pink "MEGA" ribbon) — their only genuinely distinguishing

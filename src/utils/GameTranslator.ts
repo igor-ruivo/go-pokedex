@@ -94,6 +94,8 @@ export enum GameTranslatorKeys {
 	ColorCupTitle,
 	FantasyCupTitle,
 	HalloweenCupTitle,
+	HolidayCupTitle,
+	MountainCupTitle,
 	CatchCupTitle,
 	/** The in-game name of a Max Battle ("Max Battle", "Batalha Max", "マックスバトル"…). */
 	MaxBattleDisplay,
@@ -195,6 +197,8 @@ const TRANSLATION_KEY_NAMES: Record<GameTranslatorKeys, string> = {
 	[GameTranslatorKeys.ColorCupTitle]: 'colorCupTitle',
 	[GameTranslatorKeys.FantasyCupTitle]: 'fantasyCupTitle',
 	[GameTranslatorKeys.HalloweenCupTitle]: 'halloweenCupTitle',
+	[GameTranslatorKeys.HolidayCupTitle]: 'holidayCupTitle',
+	[GameTranslatorKeys.MountainCupTitle]: 'mountainCupTitle',
 	[GameTranslatorKeys.CatchCupTitle]: 'catchCupTitle',
 };
 

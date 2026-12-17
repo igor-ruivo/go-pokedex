@@ -16,6 +16,12 @@
 .rvmp .r-tm-leagues {
 	margin-bottom: var(--s4);
 }
+/* While the Custom Cups list is open, lift the whole row above `.r-tm-stage` (22, it lifts the member cards for their move
+   menus) so the list isn't painted underneath the cards; still under the fixed bars (25, 30). */
+.rvmp .r-tm-leagues:has(.r-lgcups-pop) {
+	position: relative;
+	z-index: 23;
+}
 .rvmp .r-tm-banner {
 	margin: 0 0 var(--s4);
 	padding: var(--s3) var(--s4);
@@ -3400,18 +3406,22 @@
 	}
 }
 /* The Custom Cups list opens under the button itself, from its left edge (the button sits right after Master League here, so a
-   list hung from its right edge ran off the left of the screen). On a narrower screen it would run off the right instead, so
+   list hung from its right edge ran off the left of the screen) — so from 680px up the button stays the positioned anchor
+   (`.r-lgcups` is `position: relative` from components.css). On a narrower screen it would run off the right instead, so
    there it opens from the left edge of the picker row. */
 .rvmp .r-tm-leagues .r-lgcups-pop {
 	left: 0;
 	right: auto;
 }
 .rvmp .r-tm-leagues .r-lgcups {
-	position: static;
 	margin-left: 0;
 }
 
 @media (max-width: 679px) {
+	/* the button itself is not the anchor here: the list hangs from the picker row instead (see above) */
+	.rvmp .r-tm-leagues .r-lgcups {
+		position: static;
+	}
 	.rvmp .r-tm-leagues .r-lgpick-row {
 		position: relative;
 	}
