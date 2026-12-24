@@ -98,6 +98,11 @@ export class SimPokemon {
 			.filter((id) => id && id !== 'none')
 			.map((id) => createMove(id, ctx.moves));
 
+		// Silvally's Multi-Attack takes the Pokémon's own (first) type, like PvPoke's charged move pool setup.
+		for (const move of this.chargedMoves) {
+			if (move.moveId === 'MULTI_ATTACK') move.type = this.types[0];
+		}
+
 		this.initialize();
 	}
 
