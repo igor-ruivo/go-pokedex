@@ -27,7 +27,7 @@ import type { BattleLog } from '../../lib/pvp-sim/battle';
 import { getEffectiveness } from '../../lib/pvp-sim/damage';
 import { ConfigKeys, readPersistentValue, writePersistentValue } from '../../utils/persistent-configs-handler';
 import { loadBack, loadImage, loadPokemon, loadStageArt, makeSprite, silhouette } from './battle-art';
-import { type Fighter, type Lineups, plainName, PlayIcon } from './battle-parts';
+import { type Fighter, type Lineups, Outcome, plainName, PlayIcon } from './battle-parts';
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleReport, HiddenReport } from './BattleReport';
 import { PhoneFrame } from './PhoneFrame';
@@ -362,6 +362,7 @@ const DuelReview = ({ played, simulated, teams }: { played: Played; simulated: S
 export const BattleStage = ({
 	battle,
 	secret = false,
+	unannounced = false,
 	newDuel,
 	onPlayed,
 	onNext,
@@ -377,11 +378,13 @@ export const BattleStage = ({
 }: {
 	/** The simulated battle and who won it, in words. For a `secret` opponent it is only how the battle starts. */
 	battle: { log: BattleLog; winner: Winner; result: string };
-	/**
-	 * The player doesn't know who they are up against: there is no simulation to watch before they have fought them, and they are not
-	 * told which Charged Move is coming.
-	 */
+	/** The player doesn't know who they are up against: there is no simulation to watch before they have fought them. */
 	secret?: boolean;
+	/**
+	 * The opponent is a hidden one: the battles the player fights don't tell which Charged Move is coming, and how the simulation ends is
+	 * not written over the phone. Unlike `secret` it stays so in a rematch, when they have met the opponent.
+	 */
+	unannounced?: boolean;
 	/** The same battle, for the player to fight as the first side. */
 	newDuel: () => Duel;
 	onPlayed?: (winner: Winner) => void;
@@ -513,7 +516,7 @@ export const BattleStage = ({
 		moveName,
 		texts,
 		shown,
-		secret,
+		unannounced,
 		duel,
 		duelResult,
 		/** The same, the way the game says it. */
@@ -539,7 +542,7 @@ export const BattleStage = ({
 	};
 	const draw = useCallback(() => {
 		const view = viewRef.current;
-		const { shown, secret, duel, duelShout } = nowRef.current;
+		const { shown, unannounced, duel, duelShout } = nowRef.current;
 		const { log, script } = duel ?? shown;
 		const ms = duel?.ms ?? msRef.current;
 		if (view && visibleRef.current) {
@@ -550,7 +553,7 @@ export const BattleStage = ({
 				const { ask, shielding, called, pressed } = duel;
 				stage.player = { ask, shielding, called, pressed };
 			} else stage.player = undefined;
-			stage.secret = secret;
+			stage.unannounced = unannounced && (duel !== undefined || shown.played);
 			stage.winner = duel ? (duel.winner ?? null) : shown.winner;
 
 			stage.cheer = !(duel !== undefined || shown.played) || stage.winner === 0;
@@ -634,7 +637,7 @@ export const BattleStage = ({
 			stage: {
 				...shown,
 				player: undefined,
-				secret: false,
+				unannounced: false,
 				cheer: true,
 				teams: [teams[0].map(lineUp), teams[1].map(lineUp)],
 				moveName,
@@ -933,6 +936,7 @@ export const BattleStage = ({
 		<>
 			<div ref={stageRef} className='r-bt-stage'>
 				<div>
+					{!unannounced && <Outcome {...battle} />}
 					<PhoneFrame lobby={inLobby} live={live} frameRef={frameRef}>
 						<canvas
 							ref={canvasRef}
@@ -987,13 +991,8 @@ export const BattleStage = ({
 						{!inLobby && (duel ?? (own || undefined)) && autoSwitch}
 					</PhoneFrame>
 
-					{(inLobby || duel) && (
-						<p className='r-bt-how'>
-							{auto ? t('battle:duel.howAuto') : t('battle:duel.how')}{' '}
-							{teams[0].length > 1 && `${t('battle:team.how')} `}
-							<span>{keys}</span>
-						</p>
-					)}
+					{/* the phone shows everything else there is to do */}
+					{(inLobby || duel) && <p className='r-bt-keys'>{keys}</p>}
 					{!inLobby && (
 						<div className='r-bt-player'>
 							{!duel && (

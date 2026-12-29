@@ -22,7 +22,16 @@ import { LEAGUE_CP } from '../../lib/league-caps';
 import { SWITCH_TIME } from '../../lib/pvp-sim/battle';
 import { encodeTeam, isBuddy, type TeamSlotDescriptor, withMove } from '../../lib/team-analysis';
 import { applyBuild, type BuildChange } from '../../lib/team-build';
-import { BattleSide, CopyLink, GridHead, type Lineups, OutcomeGrid, ShieldPicker, TeamLink } from './battle-parts';
+import {
+	BattleSide,
+	CopyLink,
+	GridHead,
+	HideIcon,
+	type Lineups,
+	OutcomeGrid,
+	ShieldPicker,
+	TeamLink,
+} from './battle-parts';
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleStage } from './BattleStage';
 import type { BattleViewProps } from './BattleView';
@@ -144,6 +153,11 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 		setRound((now) => ({ ...now, n: 0 }));
 		setParams(linkTo(a, b, with_), { replace: true, preventScrollReset: true });
 	};
+	/** Hides the opponent, all but those that stay picked. */
+	const hide = (keep?: OpenLineup) => {
+		save(mine, keep);
+		nextRound(0);
+	};
 	const setTeam = (side: Side, team: OpenLineup) =>
 		side === 0
 			? save(
@@ -219,6 +233,12 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					}
 				}
 				unknown={side === 1 && !known ? t('battle:team.choose') : undefined}
+				// one that was picked among hidden ones can be hidden again
+				onRemove={
+					side === 1 && slot && round.hidden && !round.met
+						? () => hide(shown[1].map((other, k) => (k === i ? undefined : other)))
+						: undefined
+				}
 				onChangePokemon={() => setPickerFor({ side, slot: i })}
 				onMove={(moveIndex, moveId) =>
 					slot && setSlot(side, i, { ...slot, moveset: withMove(slot.moveset, moveIndex, moveId) })
@@ -246,6 +266,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 							result: [t('battle:team.winsYours'), t('battle:team.winsRival'), t('battle:draw')][winner ?? 2],
 						}}
 						secret={!known}
+						unannounced={secret}
 						newDuel={() => new Duel(ctx, [mine, theirs], shields)}
 						onPlayed={(won) => {
 							setRound((now) => ({ ...now, met: true }));
@@ -285,35 +306,38 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					side={1}
 					title={titles[1]}
 					after={
-						<>
-							{known ? (
-								<TeamLink league={league} team={encodeTeam(theirs)} fighters={lineups[1]} />
-							) : (
-								<p className='r-bt-hint'>{t('battle:team.secretHint')}</p>
-							)}
-							{known && (
+						known ? (
+							<TeamLink league={league} team={encodeTeam(theirs)} fighters={lineups[1]} />
+						) : (
+							<p className='r-bt-hint'>{t('battle:team.secretHint')}</p>
+						)
+					}
+					action={
+						<span className='r-bt-acts'>
+							{(known || picked) && (
 								<button
 									type='button'
 									className='r-tm-btn r-tm-btn--ghost r-bt-hide'
-									onClick={() => {
-										save(mine, undefined);
-										nextRound(0);
-									}}
+									aria-label={t('battle:team.hide')}
+									title={t('battle:team.hide')}
+									onClick={() => hide()}
 								>
-									{t('battle:team.hide')}
+									<HideIcon />
+									<span>{t('battle:team.hideShort')}</span>
 								</button>
 							)}
-						</>
-					}
-					action={
-						// another one with every click, there to see
-						<button
-							type='button'
-							className='r-tm-btn r-tm-btn--ghost'
-							onClick={() => save(mine, drawLineup(data, Math.random, theirs))}
-						>
-							{t('battle:team.secret')}
-						</button>
+							{/* another one with every click, there to see */}
+							<button
+								type='button'
+								className='r-tm-btn r-tm-btn--ghost'
+								onClick={() => {
+									save(mine, drawLineup(data, Math.random, theirs));
+									setRound((now) => ({ ...now, hidden: false }));
+								}}
+							>
+								{t('battle:team.secret')}
+							</button>
+						</span>
 					}
 				>
 					{cards(1)}

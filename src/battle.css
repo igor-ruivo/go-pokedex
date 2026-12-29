@@ -157,27 +157,47 @@
 	}
 }
 
-/* ---- one side against the other: the page is cut in two down the middle, in their colours, and the line goes around the phone */
-.rvmp .r-bt-rim {
-	display: none;
-}
+/* ---- one side against the other: the page is cut in two down the middle, in their colours, and the line passes behind the phone and what is under it */
 @media (min-width: 1100px) {
-	/* from under the tabs to the bottom of the page; what stands on it covers the line */
 	.rvmp:has(.r-bt) {
-		--rim: 4px;
+		/* what is painted behind everything else stays on the page */
+		isolation: isolate;
 		/* only a hint of the colours */
 		--mine: color-mix(in srgb, var(--side-a) 6%, var(--bg));
 		--theirs: color-mix(in srgb, var(--side-b) 6%, var(--bg));
-		/* the same without the line, for what there is to read in the middle */
-		--ground: linear-gradient(90deg, var(--mine) 50%, var(--theirs) 50%);
-		/* each colour as wide as it is around the phone */
-		background: linear-gradient(
+		--ground: linear-gradient(
 			90deg,
-			var(--mine) calc(50% - var(--rim)),
-			var(--side-a) calc(50% - var(--rim)) 50%,
-			var(--side-b) 50% calc(50% + var(--rim)),
-			var(--theirs) calc(50% + var(--rim))
+			var(--mine) calc(50% - 4px),
+			var(--side-a) calc(50% - 4px) 50%,
+			var(--side-b) 50% calc(50% + 4px),
+			var(--theirs) calc(50% + 4px)
 		);
+	}
+	/* from under the tabs to the end of the two sides, as wide as the page: the tables and the report under them are about both */
+	.rvmp .r-bt::before,
+	.rvmp .r-bt::after {
+		content: '';
+		grid-area: 1 / 1 / 2 / -1;
+		z-index: -1;
+		pointer-events: none;
+	}
+	.rvmp .r-bt::before {
+		align-self: stretch;
+		border-image: var(--ground) fill 0 / 0 / 100vh 100vw calc(var(--s6) - 1px);
+	}
+	/* it ends the way it begins, with a line like that of the tabs */
+	.rvmp .r-bt::after {
+		align-self: end;
+		height: 1px;
+		margin-bottom: calc(var(--s6) * -1);
+		border-image: linear-gradient(var(--border) 0 100%) fill 0 / 0 / 0 100vw;
+	}
+	.rvmp .r-bt-more > section {
+		margin-top: var(--s6);
+	}
+	/* the phone begins where the cards do */
+	.rvmp .r-bt:has(.r-bt-outcome) .r-bt-side > header {
+		min-height: 52px;
 	}
 	/* the title and the tabs belong to neither side: plain from edge to edge, down to the tabs' line, which is as wide */
 	.rvmp:has(.r-bt) .r-tabs {
@@ -186,37 +206,10 @@
 	.rvmp:has(.r-bt) .r-tabs-scroller {
 		border-bottom-color: transparent;
 	}
-	/* nothing is written across it */
+	/* what is written up here stays on its own side */
 	.rvmp:has(.r-bt) .r-tm-intro {
 		max-width: calc(50% - var(--s5));
 		text-wrap: pretty;
-	}
-	/* half of it each */
-	.rvmp .r-bt-rim {
-		position: absolute;
-		inset: calc(var(--rim) * -1);
-		display: block;
-		border-radius: calc(var(--w) * 0.141 + var(--edge) + var(--rim));
-		pointer-events: none;
-	}
-	.rvmp .r-bt-rim > i {
-		position: absolute;
-		inset: 0;
-		border: var(--rim) solid var(--sc);
-		border-radius: inherit;
-		clip-path: inset(0 50% 0 0);
-	}
-	.rvmp .r-bt-rim > i[data-side='1'] {
-		clip-path: inset(0 0 0 50%);
-	}
-	/* nothing runs through what there is to read and to press under the phone */
-	.rvmp .r-bt-stage :is(.r-bt-how, .r-bt-player) {
-		margin-top: var(--s3);
-		padding-block: var(--s2);
-		background: var(--ground);
-	}
-	.rvmp .r-bt-stage .r-bt-how + .r-bt-player {
-		margin-top: 0;
 	}
 }
 /* the phone stays in sight along the cards, where all of it fits between the bars */
@@ -270,6 +263,7 @@
 	justify-content: space-between;
 	gap: var(--s3);
 	min-height: 36px;
+	container-type: inline-size;
 }
 .rvmp .r-bt-side > header h2 {
 	display: flex;
@@ -295,9 +289,73 @@
 	min-height: 34px;
 	padding: 0 14px;
 }
-.rvmp .r-bt-hide {
-	justify-self: center;
-	min-height: 40px;
+.rvmp .r-bt-acts {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--s2);
+	min-width: 0;
+}
+/* long words go on a second line of the button, not of the header: the cards of both sides begin at the same height */
+.rvmp .r-bt-side > header .r-bt-acts .r-tm-btn {
+	padding: 3px 11px;
+}
+.rvmp .r-bt-side > header .r-bt-acts .r-tm-btn:not(.r-bt-hide) {
+	flex: 0 1 auto;
+	line-height: 1.15;
+	white-space: normal;
+}
+.rvmp .r-bt-hide svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.9;
+	stroke-linecap: round;
+}
+/* where the two don't fit next to the title, the eye says it */
+@container (max-width: 340px) {
+	.rvmp .r-bt-hide > span {
+		display: none;
+	}
+}
+/* how the simulation ends, over the phone: each score on its own side */
+.rvmp .r-bt-outcome {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2);
+	width: 100%;
+	max-width: calc(var(--w) + 2 * var(--edge));
+	min-height: 52px;
+	margin: 0 auto var(--s4);
+	padding: 6px 8px;
+	border: 1px solid var(--border);
+	border-radius: 18px;
+	background: var(--surface);
+	text-align: center;
+}
+.rvmp .r-bt-outcome p {
+	display: grid;
+	min-width: 0;
+	margin: 0;
+	line-height: 1.2;
+}
+.rvmp .r-bt-outcome small {
+	color: var(--text-dim);
+	font-size: 11.5px;
+	font-weight: 700;
+}
+.rvmp .r-bt-outcome p > b {
+	font-family: var(--font-display);
+	font-size: 16px;
+	text-wrap: balance;
+}
+.rvmp .r-bt-outcome .r-tm-rating.r-bt-score {
+	width: 58px;
+	height: 38px;
+	border-radius: 11px;
+	font-size: 17px;
 }
 .rvmp .r-bt-side > .r-bt-hint {
 	margin: 0;
@@ -406,6 +464,12 @@
 .rvmp .r-bt-cards .r-tm-lead {
 	grid-area: 1 / 3 / 2 / 5;
 	justify-self: end;
+}
+/* at the picture's corner: on the other side it would leave a long name no room */
+.rvmp .r-bt-cards .r-tm-remove {
+	right: auto;
+	left: var(--s2);
+	z-index: 4;
 }
 .rvmp .r-bt-cards .r-tm-types {
 	grid-area: 2 / 2 / 3 / 3;
@@ -582,30 +646,41 @@
 }
 /* An iPhone 18 Pro Max, from the front. The body is 78.0 × 163.4 mm and its 6.9" screen of 1320 × 2868 pixels at 460 per inch is
    72.9 × 158.4 mm (support.apple.com/en-la/148591), which leaves 2.55 mm around it: 0.035 of the screen's width, the edge of the metal
-   and the black border together. The corners, the keys and the size of the Dynamic Island are not published: they are by eye. */
+   and the black border together. It is the black one of its four colours. That shade, the corners, the keys and the size of the Dynamic
+   Island are not published: they are by eye. */
 @media (width >= 600px) {
 	.rvmp .r-bt-phone {
-		--metal: #8d9096;
+		--metal: #2a2b2f;
+		/* where the light catches its edge: without it, black would be lost on a dark page */
+		--shine: #5d6068;
 		position: relative;
 		width: calc(var(--w) + 2 * var(--edge));
 		margin-inline: auto;
 		padding: var(--edge);
 		border-radius: calc(var(--w) * 0.141 + var(--edge));
-		background: #050506;
+		background: var(--metal);
 		box-shadow:
-			inset 0 0 0 calc(var(--edge) * 0.36) var(--metal),
-			inset 0 0 0 calc(var(--edge) * 0.36 + 1px) #2a2b2f,
+			inset 0 0 0 1px var(--shine),
 			0 24px 48px -16px rgb(0 0 0 / 0.42);
+	}
+	/* the black border, laid into the metal: under it, it would show as a dark fringe around the corners */
+	.rvmp .r-bt-phone::before {
+		content: '';
+		position: absolute;
+		inset: calc(var(--edge) * 0.36);
+		border-radius: calc(var(--w) * 0.141 + var(--edge) * 0.64);
+		background: #050506;
+		pointer-events: none;
 	}
 	/* the keys: Action and the volume on the left, the side button and Camera Control on the right */
 	.rvmp .r-bt-phone > i {
 		position: absolute;
-		left: calc(-3px - var(--rim, 0px));
+		left: -3px;
 		display: block;
 		width: 4px;
 		height: calc(var(--w) * 0.19);
 		border-radius: 2px 0 0 2px;
-		background: color-mix(in srgb, var(--metal) 78%, #000);
+		background: color-mix(in srgb, var(--metal), var(--shine));
 	}
 	.rvmp .r-bt-phone > i[data-key='action'] {
 		top: 17.5%;
@@ -618,7 +693,7 @@
 		top: 35.5%;
 	}
 	.rvmp .r-bt-phone > i:is([data-key='side'], [data-key='camera']) {
-		right: calc(-3px - var(--rim, 0px));
+		right: -3px;
 		left: auto;
 		border-radius: 0 2px 2px 0;
 	}
@@ -632,7 +707,7 @@
 		right: 0;
 		width: 2px;
 		border-radius: 1px;
-		background: color-mix(in srgb, var(--metal) 55%, #000);
+		background: #050506;
 	}
 	/* the Dynamic Island */
 	.rvmp .r-bt-phone::after {
@@ -673,14 +748,10 @@
 	.rvmp .r-bt-phone[data-lobby] .r-bt-status {
 		color: var(--text);
 	}
-	.rvmp .r-bt-player,
-	.rvmp .r-bt-how {
+	.rvmp .r-bt-player {
 		max-width: 420px;
 		margin-inline: auto;
 	}
-}
-:is(.rvmp[data-theme='light'], html[data-theme='light'] .rvmp) .r-bt-phone {
-	--metal: #c9cbd0;
 }
 .rvmp .r-bt-status svg {
 	width: calc(var(--w) * 0.19);
@@ -696,6 +767,7 @@
 .rvmp .r-bt-lobby-half {
 	display: grid;
 	grid-template-rows: 1fr auto;
+	gap: var(--s3);
 	align-items: center;
 	min-height: 0;
 	padding: var(--s2) var(--s4) var(--s4);
@@ -785,25 +857,30 @@
 	padding: 0;
 	list-style: none;
 }
+/* a card each: plain, with a border in its side's colour */
 .rvmp .r-bt-lobby-team li button {
 	display: grid;
-	justify-items: center;
-	align-content: start;
+	grid-template-rows: auto 1fr auto;
+	align-items: center;
 	width: 100%;
 	height: 100%;
-	padding: var(--s1);
-	border-radius: var(--r-md);
+	padding: 0;
+	overflow: hidden;
+	border: 1.5px solid color-mix(in srgb, var(--sc) 60%, var(--surface));
+	border-radius: 16px;
+	background: var(--surface);
 	color: var(--text);
 	font-size: 12px;
 	line-height: 1.2;
 	text-align: center;
+	transition: border-color 0.16s;
 }
 .rvmp .r-bt-lobby-team li b {
-	margin-top: 6px;
+	padding: 4px 3px 0;
 	overflow-wrap: anywhere;
 }
 .rvmp .r-bt-lobby-team li small {
-	margin-top: 2px;
+	padding: 2px 3px 8px;
 	color: var(--text-dim);
 	font-size: 11.5px;
 	font-variant-numeric: tabular-nums;
@@ -812,8 +889,8 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	width: min(100%, 76px);
-	aspect-ratio: 1;
+	aspect-ratio: 1 / 0.86;
+	padding: 6px 6px 0;
 }
 .rvmp .r-bt-lobby-art > img:not(.r-shadow-mark) {
 	width: 100%;
@@ -823,38 +900,43 @@
 }
 .rvmp .r-bt-lobby-art > .r-shadow-mark {
 	position: absolute;
-	right: -2px;
-	bottom: -2px;
-	width: 22px;
-	height: 22px;
+	top: 5px;
+	right: 5px;
+	width: 20px;
+	height: 20px;
 }
 .rvmp .r-bt-lobby-art[data-unknown] {
-	border-radius: 50%;
-	background: var(--surface-3);
+	/* all of the card, however tall the ones next to it make it: its height must not widen it */
+	grid-row: 1 / -1;
+	width: 100%;
+	height: 100%;
+	min-height: 116px;
+	aspect-ratio: auto;
+	padding: 0;
 	color: var(--text-dim);
 	font-family: var(--font-display);
 	font-size: 26px;
 	font-weight: 800;
 }
 .rvmp .r-bt-lobby-team[data-size='1'] .r-bt-lobby-art {
-	width: calc(var(--w) * 0.34);
+	aspect-ratio: 1 / 0.64;
 }
 .rvmp .r-bt-lobby-team[data-size='1'] li button {
-	width: auto;
-	min-width: 180px;
+	width: calc(var(--w) * 0.52);
 	margin-inline: auto;
-	font-size: 16px;
+	font-size: 15px;
 }
 .rvmp .r-bt-lobby-team[data-size='1'] li small {
 	font-size: 13px;
 }
-/* on the picture of a phone, which is small in a low window: with room for what is under them */
+/* the picture of a phone is small in a low window: with room for what is under them */
 @media (width >= 600px) {
-	.rvmp .r-bt-lobby-art {
-		width: min(100%, 76px, var(--w) * 0.23);
+	.rvmp .r-bt-lobby-team:not([data-size='1']) li b {
+		font-size: min(12px, var(--w) * 0.041);
 	}
 	.rvmp .r-bt-lobby-team[data-size='1'] .r-bt-lobby-art {
-		width: calc(var(--w) * 0.5 - 64px);
+		height: calc(var(--w) * 0.72 - 123px);
+		aspect-ratio: auto;
 	}
 }
 .rvmp .r-bt-lobby-more {
@@ -877,7 +959,7 @@
 }
 @media (hover: hover) {
 	.rvmp .r-bt-lobby-team li button:hover {
-		background: var(--surface-3);
+		border-color: var(--sc);
 	}
 	.rvmp .r-bt-lobby-more .r-tm-btn:hover {
 		background: var(--surface-2);
@@ -1069,19 +1151,25 @@
 	outline-offset: 2px;
 }
 /* ---- under the phone: how to play, or the timeline -------------------------------------------------------------------- */
-.rvmp .r-bt-how {
-	margin: var(--s4) 0 0;
+/* the keys to play with, where there is likely to be a keyboard: on a plate of its own, for the line passes behind it */
+.rvmp .r-bt-keys {
+	display: none;
+	width: fit-content;
+	max-width: 100%;
+	margin: var(--s4) auto 0;
+	padding: 7px 16px;
+	border: 1px solid var(--border);
+	border-radius: 18px;
+	background: var(--surface);
 	color: var(--text-dim);
 	font-size: 13px;
 	line-height: 1.45;
 	text-align: center;
-}
-.rvmp .r-bt-how > span {
-	display: none;
+	text-wrap: balance;
 }
 @media (hover: hover) and (pointer: fine) {
-	.rvmp .r-bt-how > span {
-		display: inline;
+	.rvmp .r-bt-keys {
+		display: block;
 	}
 }
 .rvmp .r-bt-player {
@@ -1113,10 +1201,16 @@
 	fill: currentcolor;
 }
 .rvmp .r-bt-timeline {
+	/* a plate of its own: the line between the two sides passes behind it */
+	border-radius: 6px;
+	background: var(--surface);
+	box-shadow:
+		0 0 0 7px var(--surface),
+		0 0 0 8px var(--border);
 	--thumb: 16px;
 	position: relative;
 	grid-column: 1 / -1;
-	margin: 0 calc(var(--thumb) / 2);
+	margin: 4px calc(var(--thumb) / 2);
 }
 /* a lane for each side, over and under the line */
 .rvmp .r-bt-lane {
@@ -1159,7 +1253,7 @@
 	position: absolute;
 	/* with all of the last mark */
 	inset: 0 -3px;
-	background: var(--ground);
+	background: var(--surface);
 	opacity: 0.5;
 	clip-path: inset(0 0 0 calc(3px + var(--seen, 0) * (100% - 6px)));
 	pointer-events: none;

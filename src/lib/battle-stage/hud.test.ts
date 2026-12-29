@@ -57,7 +57,7 @@ const words = {
 	stat: () => '',
 	whose: ['', ''],
 };
-const stageOf = (duel: Duel, pair: ReadonlyArray<TeamSlotDescriptor>, secret: boolean): Stage => {
+const stageOf = (duel: Duel, pair: ReadonlyArray<TeamSlotDescriptor>, unannounced: boolean): Stage => {
 	const teams = pair.map(({ speciesId, moveset }) => [
 		{
 			name: speciesId,
@@ -72,7 +72,7 @@ const stageOf = (duel: Duel, pair: ReadonlyArray<TeamSlotDescriptor>, secret: bo
 		log,
 		script,
 		teams,
-		secret,
+		unannounced,
 		player: { ask, shielding, called, pressed },
 		winner: null,
 		cheer: false,
@@ -93,7 +93,7 @@ const none = undefined as unknown as CanvasImageSource;
 const screen: Screen = { height: 852, inset: 0, backgrounds: { field: none, close: none } };
 
 /** What is written while the opponent charges a move, and once they have thrown it. */
-const readBattle = (shields: ShieldCount, secret: boolean) => {
+const readBattle = (shields: ShieldCount, unannounced: boolean) => {
 	const pair = [slots[0], slots[1]];
 	const duel = new Duel(ctx, [[pair[0]], [pair[1]]], [shields, 0], seeded(6));
 	const read = { charging: new Set<string>(), thrown: new Set<string>() };
@@ -104,7 +104,7 @@ const readBattle = (shields: ShieldCount, secret: boolean) => {
 		const scene = sceneAt(duel.script, duel.ms);
 		if (scene?.entry.actor !== 1) continue;
 		const { ctx: canvas, written } = paper();
-		drawHud(canvas, stageOf(duel, pair, secret), screen, sidesAt(duel.script, duel.log, duel.ms), duel.ms);
+		drawHud(canvas, stageOf(duel, pair, unannounced), screen, sidesAt(duel.script, duel.log, duel.ms), duel.ms);
 		for (const text of written) read[duel.ms < scene.thrown ? 'charging' : 'thrown'].add(text);
 	}
 	const theirs = pair[1].moveset;

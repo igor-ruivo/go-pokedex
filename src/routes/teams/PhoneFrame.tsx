@@ -25,10 +25,6 @@ export const PhoneFrame = ({
 		data-live={live ? '' : undefined}
 		{...(frameRef ? { ref: frameRef } : {})}
 	>
-		<span className='r-bt-rim' aria-hidden='true'>
-			<i data-side={0} />
-			<i data-side={1} />
-		</span>
 		{KEYS.map((key) => (
 			<i key={key} data-key={key} aria-hidden='true' />
 		))}

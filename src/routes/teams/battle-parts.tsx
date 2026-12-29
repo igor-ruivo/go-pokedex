@@ -1,14 +1,15 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import { ShadowMark } from '../../components/ShadowMark';
 import { goSpriteUrl, SpriteImg } from '../../components/Sprite';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
-import { type BattleOutcome, SHIELD_COUNTS, type Shields } from '../../lib/battle-sim';
+import { type BattleOutcome, ratingsOf, SHIELD_COUNTS, type Shields, type Winner } from '../../lib/battle-sim';
 import { artOf, boxOf, formsOf } from '../../lib/battle-stage/forms';
 import type { StageMove } from '../../lib/battle-stage/stage';
 import { R } from '../../lib/nav';
+import type { BattleLog } from '../../lib/pvp-sim/battle';
 
 /** The pieces the battles of one and of three share. */
 
@@ -61,6 +62,22 @@ export const Score = ({ rating }: { rating: number }) => (
 	</b>
 );
 
+/** How the simulation ends, in a line: who wins, between the scores of the two sides. */
+export const Outcome = ({ log, winner, result }: { log: BattleLog; winner: Winner; result: string }) => {
+	const { t } = useTranslation(['battle', 'teams']);
+	const scores = useMemo(() => ratingsOf(log), [log]);
+	return (
+		<div className='r-bt-outcome' title={`${t('teams:score.heading')}: ${t('battle:ratingHint')}`}>
+			<Score rating={scores[0]} />
+			<p>
+				<small>{t('battle:duel.simulated')}</small>
+				<b data-side={winner ?? undefined}>{result}</b>
+			</p>
+			<Score rating={scores[1]} />
+		</div>
+	);
+};
+
 /** It takes another form. */
 export const FormIcon = () => (
 	<svg className='r-bt-form-icon' viewBox='0 0 24 24' aria-hidden='true'>
@@ -108,6 +125,13 @@ export const SwitchIcon = () => (
 export const PlayIcon = ({ playing }: { playing: boolean }) => (
 	<svg viewBox='0 0 24 24' aria-hidden='true'>
 		<path d={playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 4.8v14.4L19.5 12z'} />
+	</svg>
+);
+
+/** An eye that is crossed out. */
+export const HideIcon = () => (
+	<svg viewBox='0 0 24 24' aria-hidden='true'>
+		<path d='M4 4l16 16M9.6 5.5A9.4 9.4 0 0 1 12 5.2c4.8 0 8.2 3.9 9.4 6.8a12.6 12.6 0 0 1-2.7 3.8M6.4 7A12.4 12.4 0 0 0 2.6 12c1.2 2.9 4.6 6.8 9.4 6.8 1.7 0 3.2-.5 4.5-1.2M10.1 10.2a2.6 2.6 0 0 0 3.7 3.7' />
 	</svg>
 );
 

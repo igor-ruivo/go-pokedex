@@ -178,6 +178,7 @@ export const TeamLab = () => {
 	const { t } = useTranslation(['home', 'teams']);
 	const links = [
 		{ to: R.teams, label: t('teams:page.builderTab'), id: 'builder' as const },
+		{ to: R.teamsBattle, label: t('teams:page.battleTab'), id: 'battle' as const },
 		{ to: R.teamsTop, label: t('teams:page.topTab'), id: 'top' as const },
 		{ to: R.teamsCollection, label: t('teams:page.collectionTab'), id: 'collection' as const },
 		{ to: R.teamsFavorites, label: t('teams:page.favoritesTab'), id: 'favorites' as const },

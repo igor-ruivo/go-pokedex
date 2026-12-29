@@ -116,6 +116,11 @@
 	background: var(--surface-2);
 	border: 1px solid var(--border);
 }
+/* no brighter: in the light theme that makes its grey white, and it is gone on a white surface */
+.rvmp .r-tm-btn--ghost:hover:not(:disabled) {
+	background: var(--surface-3);
+	filter: none;
+}
 .rvmp .r-tm-actions {
 	display: flex;
 	flex-wrap: wrap;

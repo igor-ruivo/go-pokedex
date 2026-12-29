@@ -885,7 +885,7 @@ export const drawHud = (
 	if (mine) drawCharge(ctx, stage, scene, ms, h);
 	if (theirs) {
 		const { actor, after, moveId } = scene.entry;
-		const attack = stage.secret
+		const attack = stage.unannounced
 			? stage.text.incoming
 			: stage.text.using(pokemonOf(stage, actor, after[actor]).name, stage.moveName(moveId));
 		drawDefence(ctx, stage, attack, states[0].shields, h, ms);
