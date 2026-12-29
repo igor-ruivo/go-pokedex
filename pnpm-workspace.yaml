@@ -1,3 +1,9 @@
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+
+# Patched versions of packages whose parents still ask for a vulnerable one. An entry can go once `pnpm audit` is clean without it.
+overrides:
+  '@eslint/json>@eslint/plugin-kit': ^0.3.5
+  'glob@^11': ^14.0.0
+  'minimatch@>=9 <11': ^11.0.8

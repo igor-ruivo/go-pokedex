@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -40,13 +43,13 @@ jobs:
       - name: Send Discord notification on failure
         # Only for pushes to main: a failing pull request is for its author to see.
         if: failure() && github.event_name == 'push'
+        env:
+          WEB_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          WEB_BASE1="https://dis"
-          WEB_BASE2="cord.com/api/webho"
-          WEB_BASE3="oks/1393406874296127650"
-          WEB_TOK1="v-OSrwbxLyZfsKHuNMkEwhfKavenpXCiA"
-          WEB_TOK2="shmTjlIS0DuqihZMFzrepoUhSZhVf3tF3D3"
-          WEB_URL="$WEB_BASE1$WEB_BASE2$WEB_BASE3/$WEB_TOK1$WEB_TOK2"
+          if [ -z "$WEB_URL" ]; then
+            echo "::warning::The DISCORD_WEBHOOK_URL secret is not set, so nobody was notified."
+            exit 0
+          fi
 
           JSON_PAYLOAD="{\"content\":\"<@&1393406141777838151>\",\"embeds\":[{\"title\":\"❌ go-pokedex CI Failed\",\"description\":\"A step of the CI on main failed (lint, formatting, types, tests or the build): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",\"color\":16711680,\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\"}]}"
 

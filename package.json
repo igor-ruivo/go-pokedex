@@ -33,7 +33,7 @@
 		"react": "^19.1.0",
 		"react-dom": "^19.1.0",
 		"react-i18next": "^17.0.14",
-		"react-router-dom": "^7.7.0"
+		"react-router-dom": "^7.18.8"
 	},
 	"devDependencies": {
 		"@ti-platform/aide-build-tools": "^4.1.0",
@@ -50,12 +50,12 @@
 		"gh-pages": "^6.3.0",
 		"playwright": "^1.63.0",
 		"prettier": "^3.6.2",
-		"sharp": "^0.35.4",
+		"sharp": "^0.35.6",
 		"tsx": "^4.23.15",
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.37.0",
-		"vite": "^7.0.5",
+		"vite": "^7.3.8",
 		"vite-plugin-pwa": "^1.3.0",
-		"vitest": "^5.0.0"
+		"vitest": "^5.1.2"
 	}
 }

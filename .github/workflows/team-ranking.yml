@@ -87,13 +87,13 @@ jobs:
 
       - name: Send Discord notification on failure
         if: failure()
+        env:
+          WEB_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          WEB_BASE1="https://dis"
-          WEB_BASE2="cord.com/api/webho"
-          WEB_BASE3="oks/1393406874296127650"
-          WEB_TOK1="v-OSrwbxLyZfsKHuNMkEwhfKavenpXCiA"
-          WEB_TOK2="shmTjlIS0DuqihZMFzrepoUhSZhVf3tF3D3"
-          WEB_URL="$WEB_BASE1$WEB_BASE2$WEB_BASE3/$WEB_TOK1$WEB_TOK2"
+          if [ -z "$WEB_URL" ]; then
+            echo "::warning::The DISCORD_WEBHOOK_URL secret is not set, so nobody was notified."
+            exit 0
+          fi
 
           JSON_PAYLOAD="{\"content\":\"<@&1393406141777838151>\",\"embeds\":[{\"title\":\"❌ Team Ranking Failed\",\"description\":\"The daily go-pokedex team ranking failed. It refuses to publish when PvPoke's simulator is unverified, or when its self-check against the normal team rating disagrees. Please check the GitHub Actions logs for details.\",\"color\":16711680,\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\"}]}"
 
