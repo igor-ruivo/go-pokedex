@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GameLanguage } from '../contexts/language-context';
 import type { ILeagueDefinition } from '../DTOs/ILeagueDefinition';
-import { leagueColor, leagueIcon, leagueTitle } from './league-visuals';
+import { leagueColor, leagueIcon, leagueTitle, stripBakedInEdition } from './league-visuals';
 
 const league = (id: string, title: string, cpCap: number): ILeagueDefinition => ({
 	id,
@@ -35,6 +35,22 @@ describe('leagueIcon', () => {
 	it('knows the icon of a mapped cup and nothing of a new one', () => {
 		expect(leagueIcon('mega-1500')).toBe('/images/leagues/cups/great-league-mega-edition.png');
 		expect(leagueIcon('brand-new-cup-1500')).toBeUndefined();
+	});
+});
+
+describe('stripBakedInEdition', () => {
+	it.each([
+		['Color Cup: Great League Edition', 'Color Cup'],
+		['Farb-Cup – Edition: Superliga', 'Farb-Cup'],
+		['Coupe Combat : Ligue Super – Remix', 'Coupe Combat'],
+		['4色カップ：\nスーパーリーグバージョン', '4色カップ'],
+		['四色盃：超級聯盟版', '四色盃'],
+	])('cuts the edition off %j', (raw, name) => {
+		expect(stripBakedInEdition(raw)).toBe(name);
+	});
+
+	it.each(['Fighting Cup', 'Kampf-Cup', 'Ретро-кубок'])('leaves %j whole', (name) => {
+		expect(stripBakedInEdition(name)).toBe(name);
 	});
 });
 

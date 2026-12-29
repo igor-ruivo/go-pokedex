@@ -25,6 +25,7 @@ export const LEAGUE_ICON: Record<string, string> = {
 	'retro-1500': `${CUPS}GBL_retrocup.png`,
 	'catch-1500': `${CUPS}catch_cup.png`,
 	'fantasy-1500': `${CUPS}fantasy_cup_icon.png`,
+	'fighting-1500': `${CUPS}fight2022_icon.png`,
 	'willpower-1500': `${CUPS}willpower_cup_icon.png`,
 	'colormega-1500': `${CUPS}color-mega.png`,
 	'halloweenmega-1500': `${CUPS}halloween-mega.png`,
@@ -55,6 +56,7 @@ const LEAGUE_COLOR: Record<string, string> = {
 	'retro-1500': '#ebe1ad',
 	'catch-1500': '#646fc4',
 	'fantasy-1500': '#accaec',
+	'fighting-1500': '#d44b63',
 	'willpower-1500': '#fd7b86',
 	'colormega-1500': '#bc9378',
 	'halloweenmega-1500': '#e99767',
@@ -148,6 +150,7 @@ const CUP_TITLE_KEY: Partial<Record<string, GameTranslatorKeys>> = {
 	little: GameTranslatorKeys.LittleCupTitle,
 	color: GameTranslatorKeys.ColorCupTitle,
 	fantasy: GameTranslatorKeys.FantasyCupTitle,
+	fighting: GameTranslatorKeys.FightingCupTitle,
 	halloween: GameTranslatorKeys.HalloweenCupTitle,
 	holiday: GameTranslatorKeys.HolidayCupTitle,
 	mountain: GameTranslatorKeys.MountainCupTitle,
@@ -157,14 +160,12 @@ const CUP_TITLE_KEY: Partial<Record<string, GameTranslatorKeys>> = {
 /**
  * Drops a baked-in edition suffix some cup titles carry in their raw
  * in-game text — e.g. "Color Cup: Great League Edition" → "Color Cup",
- * splitting on the first `:` or `-`, whichever comes first. Canonical cups
- * with no such suffix at all (e.g. "Catch Cup") pass through unchanged —
- * `indexOf` returning -1 for both just means there's nothing to cut.
+ * cutting at the first colon (full-width in Japanese and Chinese) or dash
+ * between spaces. A hyphen inside a word is part of the name ("Kampf-Cup",
+ * "Ретро-кубок"). Canonical cups with no such suffix at all (e.g. "Catch
+ * Cup") pass through unchanged.
  */
-const stripBakedInEdition = (raw: string): string => {
-	const candidates = [raw.indexOf(':'), raw.indexOf('-')].filter((i) => i >= 0);
-	return candidates.length === 0 ? raw.trim() : raw.slice(0, Math.min(...candidates)).trim();
-};
+export const stripBakedInEdition = (raw: string): string => raw.split(/[:：]|\s[-–]\s/)[0].trim();
 
 /**
  * Display title for any league — great/ultra/master/raid are handled by

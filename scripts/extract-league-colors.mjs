@@ -13,6 +13,7 @@ const SOLO_FILES = {
 	'retro-1500': `${ROOT}/cups/GBL_retrocup.png`,
 	'catch-1500': `${ROOT}/cups/catch_cup.png`,
 	'fantasy-1500': `${ROOT}/cups/fantasy_cup_icon.png`,
+	'fighting-1500': `${ROOT}/cups/fight2022_icon.png`,
 	'willpower-1500': `${ROOT}/cups/willpower_cup_icon.png`,
 	'colormega-1500': `${ROOT}/cups/color-mega.png`,
 	'halloweenmega-1500': `${ROOT}/cups/halloween-mega.png`,
