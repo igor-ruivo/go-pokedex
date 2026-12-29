@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TeamBuilderData } from '../../DTOs/ITeamBuilder';
-import { type TeamSlots, winnerOf } from '../battle-sim';
+import { type TeamSlots, teamUp, winnerOf } from '../battle-sim';
 import { LEAGUE_CP } from '../league-caps';
 import golden from '../pvp-sim/__fixtures__/golden.json';
 import type { BattleLog, MoveEntry, SwitchEntry } from '../pvp-sim/battle';
 import { SWITCH_TIME } from '../pvp-sim/battle';
 import { createSimContext, type SpeciesInfo } from '../pvp-sim/context';
 import type { RankedEntry } from '../pvp-sim/team-eval';
+import { makeCoach, makeSparring } from './coach';
 import { Duel, REPLACE_MS, simulateTeams } from './duel';
 import { buildScript, INTRO_MS, sidesAt } from './script';
 
@@ -270,5 +271,84 @@ describe('the player of a team', () => {
 			});
 			last = now;
 		});
+	});
+});
+
+describe('the AI against a player', () => {
+	it('does not know which Charged Move is coming when it decides on a shield', () => {
+		let [differ, shielded, taken] = [0, 0, 0];
+		matches.forEach((match, i) => {
+			const costs = match[0][0].moveset.slice(1).map((id) => ctx.moves[id].energy);
+			if (costs.length < 2) return;
+			/** The same battle up to the same moment, with the energy for both moves; then one of the two. */
+			const thrown = [0, 1].map((slot) => {
+				const duel = new Duel(ctx, match, [2, 1], seeded(i));
+				const first = () => movesOf(duel.log).find((e) => e.actor === 0 && e.category === 'charged');
+				while (!duel.over && !first() && duel.slot === 0) {
+					const { energy } = (duel.log.entries.at(-1)?.after ?? duel.log.start)[0];
+					if (duel.ask) fight(duel);
+					else if (energy < Math.max(...costs) || !duel.throwMove(slot)) duel.press();
+					duel.tick(FRAME);
+				}
+				return first();
+			});
+			const [one, other] = thrown;
+			if (!one || !other) return;
+			expect(one.turn, label(match)).toBe(other.turn);
+			expect(one.moveId, label(match)).not.toBe(other.moveId);
+			expect(one.shielded, label(match)).toBe(other.shielded);
+			differ++;
+			if (one.shielded) shielded++;
+			else taken++;
+		});
+		expect(differ).toBeGreaterThan(20);
+		// it does not just always do the same
+		expect(shielded).toBeGreaterThan(0);
+		expect(taken).toBeGreaterThan(0);
+	});
+
+	it('does not know what the player does in a turn when it decides on its own', () => {
+		let decided = 0;
+		const kinds = new Set<string>();
+		matches.forEach((match, i) => {
+			/** What the AI begins in that turn, when the player does `last` in it after the same battle until then. */
+			const answerTo = (turn: number, last: 'fast' | number | undefined) => {
+				const random = seeded(i);
+				const { battle, teams } = teamUp(ctx, match, [1, 1]);
+				const log: BattleLog = { start: [] as unknown as BattleLog['start'], entries: [], turns: 0 };
+				const coach = makeCoach(1, battle, teams, makeSparring(ctx, match), log, random);
+				let asked = false;
+				const act = () => {
+					if (battle.getTurns() !== turn) return 'fast' as const;
+					asked = true;
+					return last;
+				};
+				const steps = battle.duel({ player: { side: 0, act }, coaches: [undefined, coach], random }, log);
+				for (let step = steps.next(); !step.done; ) {
+					const { kind } = step.value;
+					if (kind === 'end' && battle.getTurns() === turn) {
+						const can =
+							typeof last !== 'number' || battle.getActive(0).energy >= battle.getActive(0).chargedMoves[last]?.energy;
+						const own = battle.getPendingActions().find((a) => a.actor === 1 && a.turn === turn);
+						return asked && can ? `${own?.type} ${own?.value}` : undefined;
+					}
+					step = steps.next(kind === 'replace' ? battle.getReserves(0)[0] : false);
+				}
+				return undefined;
+			};
+			for (let turn = 6; turn < 60; turn += 3) {
+				const answers = (['fast', undefined, 0, 1] as const).map((last) => answerTo(turn, last));
+				// only where the player really could have done each of them
+				if (answers.includes(undefined)) continue;
+				expect(new Set(answers).size, `${label(match)}, turn ${turn}`).toBe(1);
+				const [kind] = answers[0]!.split(' ');
+				if (kind === 'undefined') continue; // in the middle of a Fast Move
+				kinds.add(kind);
+				decided++;
+			}
+		});
+		expect(decided).toBeGreaterThan(50);
+		expect(kinds).toContain('charged');
+		expect(kinds).toContain('fast');
 	});
 });

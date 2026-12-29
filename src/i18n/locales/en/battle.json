@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}} is using {{move}}!",
+		"incoming": "Attack incoming!",
 		"useShield": "Attack incoming! Use a Protect Shield?",
 		"shieldUp": "Attempting to use a Protect Shield…",
 		"noShields": "No Protect Shields remaining!",

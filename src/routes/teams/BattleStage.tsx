@@ -377,7 +377,10 @@ export const BattleStage = ({
 }: {
 	/** The simulated battle and who won it, in words. For a `secret` opponent it is only how the battle starts. */
 	battle: { log: BattleLog; winner: Winner; result: string };
-	/** The player doesn't know who they are up against: there is no simulation to watch before they have fought them. */
+	/**
+	 * The player doesn't know who they are up against: there is no simulation to watch before they have fought them, and they are not
+	 * told which Charged Move is coming.
+	 */
 	secret?: boolean;
 	/** The same battle, for the player to fight as the first side. */
 	newDuel: () => Duel;
@@ -455,6 +458,7 @@ export const BattleStage = ({
 		blocked: caps(t('battle:stage.blocked')),
 		strongLabel: caps(t('battle:stage.strong')),
 		weakLabel: caps(t('battle:stage.weak')),
+		incoming: t('battle:stage.incoming'),
 		useShield: t('battle:stage.useShield'),
 		shieldUp: t('battle:stage.shieldUp'),
 		noShields: t('battle:stage.noShields'),
@@ -509,6 +513,7 @@ export const BattleStage = ({
 		moveName,
 		texts,
 		shown,
+		secret,
 		duel,
 		duelResult,
 		/** The same, the way the game says it. */
@@ -534,7 +539,7 @@ export const BattleStage = ({
 	};
 	const draw = useCallback(() => {
 		const view = viewRef.current;
-		const { shown, duel, duelShout } = nowRef.current;
+		const { shown, secret, duel, duelShout } = nowRef.current;
 		const { log, script } = duel ?? shown;
 		const ms = duel?.ms ?? msRef.current;
 		if (view && visibleRef.current) {
@@ -545,6 +550,7 @@ export const BattleStage = ({
 				const { ask, shielding, called, pressed } = duel;
 				stage.player = { ask, shielding, called, pressed };
 			} else stage.player = undefined;
+			stage.secret = secret;
 			stage.winner = duel ? (duel.winner ?? null) : shown.winner;
 
 			stage.cheer = !(duel !== undefined || shown.played) || stage.winner === 0;
@@ -628,6 +634,7 @@ export const BattleStage = ({
 			stage: {
 				...shown,
 				player: undefined,
+				secret: false,
 				cheer: true,
 				teams: [teams[0].map(lineUp), teams[1].map(lineUp)],
 				moveName,

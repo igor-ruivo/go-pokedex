@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}}正在使出{{move}}！",
+		"incoming": "對手將使出特殊招式！",
 		"useShield": "即將遭受攻擊！要使出防禦網嗎？",
 		"shieldUp": "正在準備防禦網……",
 		"noShields": "沒有防禦網了！",

@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}}が{{move}}を使おうとしている！",
+		"incoming": "スペシャルアタックがくる！",
 		"useShield": "シールドを使いますか？",
 		"shieldUp": "シールド準備…",
 		"noShields": "シールドが残っていない！",

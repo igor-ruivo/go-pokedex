@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}} sedang menggunakan {{move}}!",
+		"incoming": "Serangan datang!",
 		"useShield": "Serangan datang! Pakai Perisai?",
 		"shieldUp": "Mencoba mengaktifkan Perisai…",
 		"noShields": "Perisai Pelindung habis!",

@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}} setzt {{move}} ein!",
+		"incoming": "Gegnerische Attacke!",
 		"useShield": "Gegnerische Attacke! Schutzschild verwenden?",
 		"shieldUp": "Ein Schutzschild wird verwendet …",
 		"noShields": "Keine Schutzschilde mehr!",

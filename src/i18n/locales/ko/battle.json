@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}}(이)가 {{move}}(을)를 쓰려고 한다!",
+		"incoming": "스페셜 어택이 온다!",
 		"useShield": "실드를 사용하겠습니까?",
 		"shieldUp": "실드 준비…",
 		"noShields": "실드가 없다!",

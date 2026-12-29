@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}} utilise {{move}} !",
+		"incoming": "Une attaque arrive !",
 		"useShield": "Utiliser un Bouclier Protecteur ?",
 		"shieldUp": "Tentative d’utilisation d’un Bouclier Protecteur…",
 		"noShields": "Tu n’as plus de Boucliers Protecteurs !",

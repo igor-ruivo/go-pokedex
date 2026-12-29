@@ -885,7 +885,9 @@ export const drawHud = (
 	if (mine) drawCharge(ctx, stage, scene, ms, h);
 	if (theirs) {
 		const { actor, after, moveId } = scene.entry;
-		const attack = stage.text.using(pokemonOf(stage, actor, after[actor]).name, stage.moveName(moveId));
+		const attack = stage.secret
+			? stage.text.incoming
+			: stage.text.using(pokemonOf(stage, actor, after[actor]).name, stage.moveName(moveId));
 		drawDefence(ctx, stage, attack, states[0].shields, h, ms);
 		if (player?.ask) drawRing(ctx, stage, player.ask.until - ms, player.ask.until - scene.prepared, inset);
 	}

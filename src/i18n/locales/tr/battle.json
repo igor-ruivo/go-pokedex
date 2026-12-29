@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "{{name}}, {{move}} kullanıyor!",
+		"incoming": "Saldırı geliyor!",
 		"useShield": "Saldırı geliyor! Koruma Kalkanı kullanılsın mı?",
 		"shieldUp": "Koruma Kalkanı kullanılmaya çalışılıyor…",
 		"noShields": "Koruma Kalkanı kalmadı!",

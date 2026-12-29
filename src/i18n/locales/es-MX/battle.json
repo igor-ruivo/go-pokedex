@@ -39,6 +39,7 @@
 	},
 	"stage": {
 		"using": "¡{{name}} está usando {{move}}!",
+		"incoming": "¡Viene un ataque!",
 		"useShield": "¡Viene un ataque! ¿Quieres usar un Escudo Protector?",
 		"shieldUp": "Intentando usar un Escudo Protector…",
 		"noShields": "¡No te quedan Escudos Protectores!",
