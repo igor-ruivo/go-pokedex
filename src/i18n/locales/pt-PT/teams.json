@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Equipas",
 		"builderTab": "Construtor",
+		"battleTab": "Combate",
 		"topTab": "Ranks",
 		"favoritesTab": "Favoritas",
 		"collectionTab": "Meus Pokémon",
@@ -168,6 +169,14 @@
 		"holesHint": "Estes Pokémon de topo não têm boa resposta na tua equipa. Considera uma escolha que resolva alguns deles.",
 		"noHoles": "Todos os Pokémon de topo têm resposta nesta equipa.",
 		"moreHoles": "+{{n}} mais"
+	},
+	"rivals": {
+		"heading": "Contra as melhores equipas",
+		"tally": "A tua equipa vence {{n}} das {{total}} melhores equipas, com dois escudos para cada uma e a IA a jogar dos dois lados. Toca numa equipa para ver o combate.",
+		"lost": "Equipas que vencem a tua",
+		"beaten": "Equipas que a tua vence",
+		"score": "A pontuação é a da tua equipa, de 0 a 1000: acima de 500, ganha.",
+		"none": "Nenhuma."
 	},
 	"typing": {
 		"heading": "Tipos",

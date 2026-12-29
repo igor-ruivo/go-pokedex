@@ -4,12 +4,16 @@ import { useMemo } from 'react';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import type { IRankedPokemon } from '../../DTOs/IRankedPokemon';
 import type { TeamBuilderData, TeamLeague } from '../../DTOs/ITeamBuilder';
+import { decodeLineup, DEFAULT_SHIELDS } from '../../lib/battle-link';
+import type { Matchups } from '../../lib/counters';
 import { LEAGUE_CP } from '../../lib/league-caps';
 import { createSimContext, type SpeciesInfo } from '../../lib/pvp-sim/context';
 import { inPvpokeOrder } from '../../lib/pvp-sim/pool-order';
 import type { AlternativePick, EvaluatorInit, TeamEvaluation, TeamSlot } from '../../lib/pvp-sim/team-eval';
 import type { SimContext } from '../../lib/pvp-sim/types';
+import { type Rivalry, RIVALS } from '../../lib/rivals';
 import {
+	encodeTeam,
 	evaluationKey,
 	type ScoreParts,
 	teamScore,
@@ -19,7 +23,7 @@ import {
 import { useMoves } from '../../queries/moves';
 import { usePokemon } from '../../queries/pokemon';
 import { usePvp } from '../../queries/pvp';
-import { useTeamBuilderData } from '../../queries/teams';
+import { useTeamBuilderData, useTeamRanking } from '../../queries/teams';
 import { getTeamWorker } from '../../workers/team-client';
 import { analyzeTeam } from './useTeamAnalysis';
 
@@ -193,6 +197,63 @@ export const useTeamSuggestions = (
 				buildEvaluatorInit(league, data.builder!, data.gamemaster, data.rankList)
 			);
 			return getTeamWorker().swaps(toSlots(team));
+		},
+	});
+
+export interface RivalResults extends Rivalry {
+	/** Who it fought: the league's best teams. */
+	teams: Array<Array<TeamSlotDescriptor>>;
+}
+
+/**
+ * How a team does against the league's best ones. Like the suggestions, only once the rating is in; `undefined` data and no fetch means
+ * the league has no ranking of teams (yet).
+ */
+export const useRivals = (
+	league: TeamLeague,
+	data: TeamsData,
+	team: ReadonlyArray<TeamSlotDescriptor>,
+	enabled: boolean
+) => {
+	const ranking = useTeamRanking().data;
+	const best = ranking?.leagues[league]?.byScore;
+	return useQuery<RivalResults>({
+		// the order they are played in matters here
+		queryKey: ['team-rivals', dataKey(league, data), ranking?.generatedAt, encodeTeam(team)],
+		enabled: enabled && data.ready && team.length === 3 && !!best,
+		staleTime: Infinity,
+		gcTime: 10 * 60 * 1000,
+		placeholderData: (previous, query) => (query?.queryKey[1] === dataKey(league, data) ? previous : undefined),
+		retry: false,
+		queryFn: async () => {
+			await ensureEvaluator(dataKey(league, data), () =>
+				buildEvaluatorInit(league, data.builder!, data.gamemaster, data.rankList)
+			);
+			// as the link to the battle has them, so that it is the same battle
+			const asLinked = (members: ReadonlyArray<TeamSlotDescriptor>) => decodeLineup(encodeTeam(members), data);
+			const own = asLinked(team)!;
+			const isOwn = (other: ReadonlyArray<TeamSlotDescriptor>) => encodeTeam(other) === encodeTeam(own);
+			const teams = best!
+				.slice(0, RIVALS)
+				.flatMap(({ members }) => [asLinked(members)].filter((other) => other !== undefined && !isOwn(other)))
+				.filter((other) => other !== undefined);
+			return { ...(await getTeamWorker().rivals(own, teams, DEFAULT_SHIELDS)), teams };
+		},
+	});
+};
+
+/** Who a Pokémon beats in a league and who beats it. */
+export const useMatchups = (league: TeamLeague, data: TeamsData, speciesId: string) =>
+	useQuery<Matchups>({
+		queryKey: ['matchups', dataKey(league, data), speciesId],
+		enabled: data.ready && !!data.rankList[speciesId],
+		staleTime: Infinity,
+		gcTime: 30 * 60 * 1000,
+		retry: false,
+		queryFn: () => {
+			// what it doesn't need is a good part of what would be sent
+			const builder = { ...data.builder!, pools: {}, superMegaIvs: {} };
+			return getTeamWorker().matchups(buildEvaluatorInit(league, builder, data.gamemaster, data.rankList), speciesId);
 		},
 	});
 

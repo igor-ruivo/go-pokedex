@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { CounterRankRow } from '../../components/CounterRankRow';
 import { HScroll } from '../../components/HScroll';
-import { ShadowMark } from '../../components/ShadowMark';
 import { SortBar, type SortDir } from '../../components/SortBar';
-import { SpriteImg } from '../../components/Sprite';
 import { useBestBuddy } from '../../contexts/best-buddy-context';
 import { useLanguage } from '../../contexts/language-context';
 import { useRaidMetric } from '../../contexts/raid-metric-context';
@@ -16,10 +14,9 @@ import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import { cleanName, sentenceCase } from '../../lib/format';
 import { R } from '../../lib/nav';
 import { fmtRaidMetric, RAID_METRIC_LABEL, RAID_METRIC_SORTS, type RaidMetric } from '../../lib/raid-metric';
-import { TYPE_KEYS, typeVar } from '../../lib/types';
+import { TYPE_KEYS } from '../../lib/types';
 import { useMoves } from '../../queries/moves';
 import { usePokemon } from '../../queries/pokemon';
-import { usePvp } from '../../queries/pvp';
 import gameTranslator, { GameTranslatorKeys, gameTypeDisplayTranslator } from '../../utils/GameTranslator';
 import { ConfigKeys, readPersistentValue, writePersistentValue } from '../../utils/persistent-configs-handler';
 import {
@@ -30,8 +27,8 @@ import {
 	type RaidTier,
 } from '../../utils/pokemon-helper';
 import { getComputeWorker } from '../../workers/compute-client';
+import { PvpCounters } from './PvpCounters';
 
-const PVP_TOP = 5;
 const RAID_TOP = 10;
 
 const TIER_ORDER: Array<RaidTier> = ['T1', 'T3', 'MEGA', 'T5', 'ELITE', 'LEGENDARY_MEGA', 'PRIMAL', 'SUPER_MEGA'];
@@ -80,7 +77,7 @@ const PARTY_SIZES = [1, 2, 3, 4];
 const MEGA_LEVEL_ORDER: ReadonlyArray<MegaLevel> = [1, 2, 3, 4];
 
 const CountersTab = ({ pokemon, activeLeague }: { pokemon: IGamemasterPokemon; activeLeague: ActiveLeague }) => {
-	const { t } = useTranslation(['pokemonDetail']);
+	const { t } = useTranslation('pokemonDetail');
 	const { currentGameLanguage: gl } = useLanguage();
 	const megaWord = gameTranslator(GameTranslatorKeys.MegaDisplay, gl);
 	const TIER_LABEL: Record<RaidTier, string> = {
@@ -129,7 +126,7 @@ const CountersTab = ({ pokemon, activeLeague }: { pokemon: IGamemasterPokemon; a
 		{ level: MEGA_LEVEL_ORDER[3], label: t('pokemonDetail:counters.megaLevel.superMax') },
 	];
 	const { gamemasterPokemon, fetchCompleted } = usePokemon();
-	const { pvpFetchCompleted } = usePvp();
+
 	const { moves, movesFetchCompleted } = useMoves();
 
 	const isRaid = activeLeague.isRaid;
@@ -211,13 +208,7 @@ const CountersTab = ({ pokemon, activeLeague }: { pokemon: IGamemasterPokemon; a
 		.filter(Boolean)
 		.join('  ·  ');
 
-	// PvP: the pre-computed ranked entry for this exact species (as in the legacy site).
-	const ranked = useMemo(
-		() => (isRaid ? undefined : activeLeague.rankList[pokemon.speciesId]),
-		[isRaid, activeLeague.rankList, pokemon.speciesId]
-	);
-
-	const ready = fetchCompleted && (isRaid ? movesFetchCompleted : pvpFetchCompleted);
+	const ready = fetchCompleted && movesFetchCompleted;
 
 	const { data: raidCounters = [], isFetching: raidLoading } = useQuery({
 		enabled: isRaid && ready,
@@ -254,108 +245,12 @@ const CountersTab = ({ pokemon, activeLeague }: { pokemon: IGamemasterPokemon; a
 	const navigate = useNavigate();
 	const link = (speciesId: string) => `${R.pokemon(speciesId, 'counters')}?lg=${activeLeague.id}`;
 
+	if (!isRaid) return <PvpCounters pokemon={pokemon} league={activeLeague} />;
+
 	if (!ready) {
 		return (
 			<div className='r-loading' style={{ minHeight: '30dvh' }}>
 				<div className='r-spinner' />
-			</div>
-		);
-	}
-
-	/* ---- PvP leagues (Great / Ultra / Master) ---- */
-	if (!isRaid) {
-		if (!ranked) {
-			return (
-				<div className='r-movecontent'>
-					<div className='r-card' style={{ textAlign: 'center' }}>
-						<p className='r-muted'>
-							{t('pokemonDetail:counters.notRankedInLeague', {
-								name: cleanName(pokemon.speciesName),
-								league: activeLeague.title,
-							})}
-						</p>
-					</div>
-				</div>
-			);
-		}
-
-		const name = cleanName(pokemon.speciesName);
-		const section = (title: string, list: ReadonlyArray<{ opponent: string; rating: number }>) => (
-			<>
-				<div className='r-section-h'>{title}</div>
-				<div className='r-ctr-list'>
-					{list.length === 0 && <p className='r-muted'>{t('pokemonDetail:counters.noData')}</p>}
-					{list.map((m, i) => {
-						const p = gamemasterPokemon[m.opponent];
-						if (!p) return null;
-						return (
-							<Link
-								key={m.opponent}
-								to={link(m.opponent)}
-								className='r-ctr-row r-ctr-row--match'
-								style={{ ['--tc' as string]: typeVar(p.types[0]) }}
-							>
-								<span className='r-ctr-rank'>{i + 1}</span>
-								<span className='r-ctr-art'>
-									{p.isShadow && <ShadowMark />}
-									<SpriteImg pokemon={p} loading='lazy' />
-								</span>
-								<span className='r-ctr-name'>{cleanName(p.speciesName)}</span>
-								{/* wide screens: the moves that opponent is ranked with, and the matchup as a bar */}
-								<span className='r-ctr-detail'>
-									<span className='r-ctr-detail-moves'>
-										{(activeLeague.rankList[m.opponent]?.moveset ?? [])
-											.filter((mv) => mv !== 'none')
-											.map((mv, mi) => (
-												<Fragment key={mv}>
-													{mi > 0 && <i>+</i>}
-													<span
-														role='link'
-														tabIndex={0}
-														className='r-ctr-detail-move'
-														style={{ ['--tc' as string]: typeVar(moves[mv]?.type ?? '') }}
-														onClick={(ev) => {
-															ev.preventDefault();
-															ev.stopPropagation();
-															void navigate(R.move(mv));
-														}}
-														onKeyDown={(ev) => {
-															if (ev.key === 'Enter') {
-																ev.preventDefault();
-																ev.stopPropagation();
-																void navigate(R.move(mv));
-															}
-														}}
-													>
-														{moves[mv]?.moveName[gl] ?? cleanName(mv)}
-													</span>
-												</Fragment>
-											))}
-									</span>
-									<span className='r-ctr-rating' data-tone={m.rating >= 500 ? 'win' : 'lose'}>
-										<span style={{ ['--v' as string]: Math.min(1, Math.max(0, m.rating / 1000)) }} />
-									</span>
-								</span>
-								<span className='r-ctr-score' data-tone={m.rating >= 500 ? 'win' : 'lose'}>
-									{(m.rating / 10).toFixed(1)}%
-								</span>
-							</Link>
-						);
-					})}
-				</div>
-			</>
-		);
-
-		return (
-			<div className='r-movecontent'>
-				{section(
-					t('pokemonDetail:counters.strongAgainst', { name, league: activeLeague.title }),
-					ranked.matchups.slice(0, PVP_TOP)
-				)}
-				{section(
-					t('pokemonDetail:counters.weakAgainst', { name, league: activeLeague.title }),
-					ranked.counters.slice(0, PVP_TOP)
-				)}
 			</div>
 		);
 	}

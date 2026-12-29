@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "PvPokes Kampfwertung mit den besten IW und je einem Schild, von 0 bis 1000: Über 500 ist ein Sieg. Tippe auf ein Pokémon, um diesen Kampf zu sehen.",
 		"tierLabel": {
 			"t1": "Stufe 1",
 			"t3": "Stufe 3",

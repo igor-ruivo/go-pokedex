@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { CollectionIcon, TeamBuilderIcon } from './NavIcons';
+import { BattleIcon, CollectionIcon, TeamBuilderIcon } from './NavIcons';
 import { RankMedal } from './RankMedal';
 
 /** The Teams view's own tab icons — used by its tab bar and wherever else the app points at one of those tabs. */
-export type TeamTabId = 'builder' | 'top' | 'collection' | 'favorites';
+export type TeamTabId = 'builder' | 'battle' | 'top' | 'collection' | 'favorites';
 
 const Star = ({ size = 18 }: { size?: number }) => (
 	<svg
@@ -24,6 +24,8 @@ export const teamTabIcon = (id: TeamTabId, size = 18): string | ReactNode => {
 	switch (id) {
 		case 'builder':
 			return <TeamBuilderIcon />;
+		case 'battle':
+			return <BattleIcon />;
 		// a gold medal: the best teams
 		case 'top':
 			return <RankMedal rank={1} size={Math.round(size * 1.22)} />;

@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Pokémon-GO-Begleiter",
 		"title": "Alles, was du beim Spielen brauchst.",
-		"subtitle": "Live-Events, Liga-Rankings, ein Team-Builder, der deine Sammlung kennt, und Speicher aufräumen mit einem Fingertipp. Kostenlos, schnell und in deiner Sprache.",
 		"ctaTeams": "Team bauen",
-		"ctaRegister": "Meine Pokémon",
 		"ctaPvp": "PvP-Rankings",
 		"ctaRaid": "Raid-Angreifer"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Werkzeuge",
+		"battlePitch": "3 gegen 3 oder 1 gegen 1 gegen eine KI. Spiel selbst oder sieh, wer gewinnt.",
 		"collectionPitch": "Die Pokémon, die du besitzt, bereit für den Teambau.",
 		"searchesPitch": "Räume deinen Speicher in Sekunden auf."
 	},

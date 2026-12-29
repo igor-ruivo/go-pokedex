@@ -122,6 +122,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "Puntuación de combate de PvPoke con los mejores IVs y un escudo cada uno, de 0 a 1000: más de 500 es una victoria. Toca un Pokémon para ver ese combate.",
 		"tierLabel": {
 			"t1": "Nivel 1",
 			"t3": "Nivel 3",

@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Compagnon Pokémon GO",
 		"title": "Tout ce qu’il te faut, pendant que tu joues.",
-		"subtitle": "Événements en direct, classements des ligues, un créateur d’équipes qui connaît ta collection et un nettoyage du stockage en un geste. Gratuit, rapide et dans ta langue.",
 		"ctaTeams": "Créer une équipe",
-		"ctaRegister": "Mes Pokémon",
 		"ctaPvp": "Classements PvP",
 		"ctaRaid": "Attaquants de raid"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Outils",
+		"battlePitch": "3 contre 3 ou 1 contre 1 face à une IA. Joue toi-même ou regarde qui gagne.",
 		"collectionPitch": "Les Pokémon que vous possédez, prêts à composer des équipes.",
 		"searchesPitch": "Nettoie ton stockage en quelques secondes."
 	},

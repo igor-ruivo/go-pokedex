@@ -19,10 +19,8 @@ export const NAV: Array<{
 	to: string;
 	icon: string;
 	label: (t: TFunction) => string;
-	// Only Pokédex needs one — its full label is the one nav word long enough
-	// to threaten wrapping in the narrow stacked (icon-over-label) layout
-	// phones get below the 1360px breakpoint (see `.r-bn-label-short`'s CSS).
-	// Every other item's own label is already short enough not to need this.
+	// For a label long enough to wrap in the narrow stacked (icon-over-label) layout phones get below the 1360px breakpoint (see
+	// `.r-bn-label-short`'s CSS). None needs one today.
 	shortLabel?: (t: TFunction) => string;
 	hint: (t: TFunction, gl: GameLanguage) => string;
 	match: (p: string) => boolean;
@@ -30,12 +28,20 @@ export const NAV: Array<{
 	wideOnly?: boolean;
 }> = [
 	{
+		to: R.pokedex,
+		icon: '/images/nav/pokedex.png',
+		// a proper noun, the same in every language (see `modeLabel`)
+		label: () => 'Pokédex',
+		hint: (t) => t('home:ranks.pokedex'),
+		match: (p) => p.startsWith(R.pokedex),
+	},
+	{
 		to: R.rankings('great'),
 		icon: '/images/nav/rankings.webp',
 		label: (t) => t('pokemonDetail:tabs.ranks'),
 		hint: (t) => t('common:nav.leagues.hint'),
-		// Pokédex has no nav slot of its own any more — the logo still links to it, so it lights up nothing here.
-		match: (p) => p.startsWith('/rankings') && p !== R.pokedex,
+		// The Pokédex lives under /rankings too, but it is an item of its own.
+		match: (p) => p.startsWith('/rankings') && !p.startsWith(R.pokedex),
 	},
 	{
 		to: R.teams,
@@ -59,13 +65,6 @@ export const NAV: Array<{
 		hint: (t) => t('common:nav.moves.hint'),
 		match: (p) => p.startsWith('/move'),
 		wideOnly: true,
-	},
-	{
-		to: R.types,
-		icon: '/images/types/psychic.png',
-		label: (t) => t('common:nav.types.label'),
-		hint: (t) => t('common:nav.types.hint'),
-		match: (p) => p.startsWith('/types'),
 	},
 	{
 		to: R.searchStrings(),

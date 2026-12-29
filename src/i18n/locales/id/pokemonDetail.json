@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "Nilai pertarungan PvPoke dengan IV terbaik dan satu perisai untuk masing-masing, dari 0 sampai 1000: di atas 500 berarti menang. Ketuk Pokémon untuk melihat pertarungannya.",
 		"tierLabel": {
 			"t1": "Tingkat 1",
 			"t3": "Tingkat 3",

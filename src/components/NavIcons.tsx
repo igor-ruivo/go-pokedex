@@ -2,7 +2,8 @@ import { useId } from 'react';
 
 /**
  * The home page's own drawn icons, in the style of its other app tiles (a rounded square with a gradient and one clear picture):
- * the trainer's collection and the team builder. They are also the icons of those two Teams tabs, so they read at 18px too.
+ * the trainer's collection, the team builder and the battle simulator. They are also the icons of those Teams tabs, so they read at
+ * 18px too.
  */
 
 /** A Poké Ball on a tile, with a second tile peeking out behind it: the Pokémon you have. */
@@ -53,6 +54,62 @@ export const CollectionIcon = ({ className }: { className?: string | undefined }
 			<circle cx='32' cy='38' r='15' fill='none' stroke='#27303f' strokeWidth='2.4' />
 			<circle cx='32' cy='38' r='5.6' fill='#ffffff' stroke='#27303f' strokeWidth='2.4' />
 			<circle cx='32' cy='38' r='2.2' fill='#cfd8e3' />
+		</svg>
+	);
+};
+
+/** Two Poké Balls with a bolt between them on a tile: one Pokémon against another. */
+export const BattleIcon = ({ className }: { className?: string | undefined }) => {
+	const id = useId();
+	return (
+		<svg className={className} viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
+			<defs>
+				<linearGradient id={`${id}-tile`} x1='6' y1='4' x2='58' y2='62' gradientUnits='userSpaceOnUse'>
+					<stop offset='0' stopColor='#ffa95c' />
+					<stop offset='1' stopColor='#ef6a1f' />
+				</linearGradient>
+			</defs>
+			<rect
+				x='4.7'
+				y='4.7'
+				width='54.6'
+				height='54.6'
+				rx='14.3'
+				fill={`url(#${id}-tile)`}
+				stroke='#ad4a0c'
+				strokeWidth='1.4'
+			/>
+			<rect
+				x='6.4'
+				y='6.4'
+				width='51.2'
+				height='51.2'
+				rx='12.8'
+				fill='none'
+				stroke='#fff'
+				strokeOpacity='0.65'
+				strokeWidth='1'
+			/>
+			{[
+				[20, 22],
+				[44, 42],
+			].map(([x, y]) => (
+				<g key={x} transform={`translate(${x} ${y})`}>
+					<path d='M-10 0a10 10 0 0 1 20 0z' fill='#ff5a4f' />
+					<path d='M-10 0a10 10 0 0 0 20 0z' fill='#ffffff' />
+					<path d='M-10 0H10' stroke='#27303f' strokeWidth='3' />
+					<circle r='10' fill='none' stroke='#27303f' strokeWidth='2.4' />
+					<circle r='3.6' fill='#ffffff' stroke='#27303f' strokeWidth='2.2' />
+				</g>
+			))}
+			<path
+				d='M43.5 7.5 22.5 35H31L20.5 56.5 42 28.5H33.5z'
+				fill='#ffffff'
+				stroke='#b8500f'
+				strokeWidth='2.4'
+				strokeLinejoin='round'
+				paintOrder='stroke'
+			/>
 		</svg>
 	);
 };

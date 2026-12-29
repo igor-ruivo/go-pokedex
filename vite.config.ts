@@ -59,6 +59,8 @@ export default defineConfig({
 			includeAssets: ['favicon.ico', 'logo.svg', 'logo192.png', 'logo512.png'],
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+				// a picture of every Pokémon from behind: only what a battle needs is downloaded, when it is played
+				globIgnores: ['**/node_modules/**/*', 'images/battle/**'],
 				// Precached URLs get their own content hash from Vite already
 				// (index-XXXX.js etc.), so a stale cache entry is never served
 				// after a new deploy — `autoUpdate` activates the new service

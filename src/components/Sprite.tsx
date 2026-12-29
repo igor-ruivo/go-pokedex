@@ -153,6 +153,7 @@ export const SpriteImg = ({
 	alt = '',
 	loading,
 	style,
+	className,
 	src,
 	ariaHidden,
 }: {
@@ -160,6 +161,7 @@ export const SpriteImg = ({
 	alt?: string;
 	loading?: 'lazy' | 'eager';
 	style?: React.CSSProperties | undefined;
+	className?: string | undefined;
 	/** Override the computed sprite URL — same idea as `<Sprite src>`, for the
 	 *  hero's own sticky-topbar mini echo (it tracks the hero carousel's
 	 *  current position rather than always the default `spriteUrl`). */
@@ -175,7 +177,7 @@ export const SpriteImg = ({
 			loading={loading}
 			decoding='async'
 			style={style}
-			className='r-fade-sprite'
+			className={className ? `r-fade-sprite ${className}` : 'r-fade-sprite'}
 			aria-hidden={ariaHidden}
 			onError={handleSpriteError(pokemon)}
 			{...fadeProps}

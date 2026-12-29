@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Pokémon GO 好夥伴",
 		"title": "遊玩時需要的一切，都在這裡。",
-		"subtitle": "即時活動、聯盟排名、了解你收藏的隊伍建立器，以及一鍵整理倉庫。免費、快速，還有你的語言。",
 		"ctaTeams": "建立隊伍",
-		"ctaRegister": "我的寶可夢",
 		"ctaPvp": "PvP 排名",
 		"ctaRaid": "團體戰攻擊手"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "工具",
+		"battlePitch": "與 AI 進行 3 對 3 或 1 對 1。親自上場，或看看誰會獲勝。",
 		"collectionPitch": "你擁有的寶可夢，隨時可用來組隊。",
 		"searchesPitch": "幾秒鐘整理倉庫。"
 	},

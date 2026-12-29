@@ -135,6 +135,53 @@
 	}
 }
 
+/* two of a kind */
+@media (min-width: 960px) {
+	.rvmp .r-tm-duo--even {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+.rvmp .r-tm-rivals {
+	display: grid;
+	gap: var(--s2);
+	margin: var(--s3) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* in the colours of the threats, by how good the odds were */
+.rvmp .r-tm-rating.r-bt-score {
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 32px;
+	background: color-mix(in srgb, var(--neg) calc(12% + 40% * var(--odds)), var(--surface));
+}
+.rvmp .r-tm-rating.r-bt-score[data-won] {
+	background: color-mix(in srgb, var(--pos) calc(12% + 40% * var(--odds)), var(--surface));
+}
+/* on a phone the names need the room */
+@media (max-width: 480px) {
+	.rvmp .r-tm-rivals .r-bt-team {
+		gap: var(--s2);
+		padding-inline: var(--s3);
+	}
+	.rvmp .r-tm-rivals .r-bt-team > span img {
+		width: 28px;
+		height: 28px;
+	}
+	.rvmp .r-tm-rivals .r-bt-team > svg {
+		display: none;
+	}
+	.rvmp .r-tm-rivals .r-tm-rating.r-bt-score {
+		width: 44px;
+	}
+}
+.rvmp .r-tm-duo--even + .r-tm-legend {
+	font-size: 12px;
+}
+
 .rvmp .r-tm-shadow-mark {
 	width: 14px;
 	height: 14px;
@@ -643,6 +690,8 @@
 }
 .rvmp .r-tm-moves {
 	display: grid;
+	/* a long name is cut short instead of widening the card */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 	width: 100%;
 	margin-top: var(--s1);

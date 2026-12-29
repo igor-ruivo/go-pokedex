@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Pokémon GO companion",
 		"title": "Everything you need, while you play.",
-		"subtitle": "Live events, league rankings, a team builder that knows your collection and one-tap storage cleanup. Free, fast and in your language.",
 		"ctaTeams": "Build a team",
-		"ctaRegister": "My Pokémon",
 		"ctaPvp": "PvP Ranks",
 		"ctaRaid": "Raid Attackers"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Tools",
+		"battlePitch": "3v3 or 1v1 against an AI. Play it yourself, or see who wins.",
 		"collectionPitch": "The Pokémon you own, ready to build teams from.",
 		"searchesPitch": "Clean your storage in seconds."
 	},

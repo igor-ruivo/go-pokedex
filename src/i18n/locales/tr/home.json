@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Pokémon GO yardımcısı",
 		"title": "Oynarken ihtiyacın olan her şey.",
-		"subtitle": "Canlı etkinlikler, lig sıralamaları, koleksiyonunu tanıyan bir takım oluşturucu ve tek dokunuşla depolama temizliği. Ücretsiz, hızlı ve kendi dilinde.",
 		"ctaTeams": "Takım kur",
-		"ctaRegister": "Pokémonlarım",
 		"ctaPvp": "PvP Sıralaması",
 		"ctaRaid": "Baskın Saldırganları"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Araçlar",
+		"battlePitch": "Yapay zekâya karşı 3v3 veya 1v1. Kendin oyna ya da kimin kazandığını gör.",
 		"collectionPitch": "Sahip olduğun Pokémon'lar, takım kurmaya hazır.",
 		"searchesPitch": "Depolamanı saniyeler içinde temizle."
 	},

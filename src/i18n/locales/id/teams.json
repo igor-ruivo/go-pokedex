@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Tim",
 		"builderTab": "Pembuat",
+		"battleTab": "Pertarungan",
 		"topTab": "Peringkat",
 		"favoritesTab": "Favorit",
 		"collectionTab": "Pokémon saya",
@@ -168,6 +169,14 @@
 		"holesHint": "Pokémon teratas ini tidak punya jawaban bagus di timmu. Pertimbangkan pilihan yang bisa mengatasi beberapa di antaranya.",
 		"noHoles": "Setiap Pokémon teratas punya jawaban di tim ini.",
 		"moreHoles": "+{{n}} lagi"
+	},
+	"rivals": {
+		"heading": "Melawan tim-tim terbaik",
+		"tally": "Timmu mengalahkan {{n}} dari {{total}} tim terbaik, dengan masing-masing dua perisai dan AI di kedua sisi. Ketuk tim untuk melihat pertarungannya.",
+		"lost": "Tim yang mengalahkan timmu",
+		"beaten": "Tim yang dikalahkan timmu",
+		"score": "Skornya milik timmu, dari 0 sampai 1000: di atas 500 berarti menang.",
+		"none": "Tidak ada."
 	},
 	"typing": {
 		"heading": "Tipe",

@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Squadre",
 		"builderTab": "Creatore",
+		"battleTab": "Lotta",
 		"topTab": "Classifiche",
 		"favoritesTab": "Preferiti",
 		"collectionTab": "I miei Pokémon",
@@ -168,6 +169,14 @@
 		"holesHint": "Questi Pokémon top non hanno una buona risposta nella tua squadra. Valuta una scelta che ne gestisca qualcuno.",
 		"noHoles": "Ogni Pokémon top ha una risposta in questa squadra.",
 		"moreHoles": "+{{n}} altri"
+	},
+	"rivals": {
+		"heading": "Contro le squadre migliori",
+		"tally": "La tua squadra batte {{n}} delle {{total}} squadre migliori, con due scudi a testa e l’IA da entrambe le parti. Tocca una squadra per vedere la lotta.",
+		"lost": "Squadre che battono la tua",
+		"beaten": "Squadre che la tua batte",
+		"score": "Il punteggio è quello della tua squadra, da 0 a 1000: sopra 500 vince.",
+		"none": "Nessuna."
 	},
 	"typing": {
 		"heading": "Tipi",

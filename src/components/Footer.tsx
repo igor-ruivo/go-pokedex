@@ -14,7 +14,7 @@ const FEEDBACK_URL = socialLinks().find((l) => l.id === 'discord')?.url;
 
 /** The site footer: where to go, who made it, who to thank, and the "unofficial" notice. */
 export const Footer = () => {
-	const { t } = useTranslation(['home', 'common', 'teams', 'calendar', 'pokemonDetail']);
+	const { t } = useTranslation(['home', 'common', 'teams', 'calendar', 'pokemonDetail', 'battle']);
 	const { currentGameLanguage: gl } = useLanguage();
 	return (
 		<footer className='h-footer'>
@@ -73,6 +73,9 @@ export const Footer = () => {
 						<ul>
 							<li>
 								<Link to={R.teamsCollection}>{t('teams:page.collectionTab')}</Link>
+							</li>
+							<li>
+								<Link to={R.teamsBattle}>{t('battle:simulate')}</Link>
 							</li>
 							<li>
 								<Link to={R.moves}>{t('common:nav.moves.label')}</Link>

@@ -32,7 +32,7 @@ const CLOSE_MS = 220;
  * outside, Escape, or going to a page, locks the page behind it while open, and gives focus back to its button.
  */
 export const AppMenu = () => {
-	const { t } = useTranslation(['home', 'settings', 'common', 'pokemonDetail', 'teams']);
+	const { t } = useTranslation(['home', 'settings', 'common', 'pokemonDetail', 'teams', 'battle']);
 	const { pathname } = useLocation();
 	const { currentLanguage, currentGameLanguage: gl, updateCurrentLanguage } = useLanguage();
 	const { raidMetric, updateRaidMetric } = useRaidMetric();
@@ -92,6 +92,7 @@ export const AppMenu = () => {
 	const onRaid = pathname.startsWith('/rankings/raid');
 	const onRanks = pathname.startsWith('/rankings') && pathname !== R.pokedex && !onRaid;
 	const onCollection = pathname.startsWith(R.teamsCollection);
+	const onBattle = pathname.startsWith(R.teamsBattle);
 	const links: Array<{
 		key: string;
 		to: string;
@@ -146,7 +147,14 @@ export const AppMenu = () => {
 			icon: <TeamBuilderIcon />,
 			label: t('home:hero.ctaTeams'),
 			hint: t('common:nav.teams.hint'),
-			active: pathname.startsWith('/teams') && !onCollection,
+			active: pathname.startsWith('/teams') && !onCollection && !onBattle,
+		},
+		{
+			key: 'battle',
+			to: R.teamsBattle,
+			icon: <TeamTabIcon id='battle' size={26} />,
+			label: t('battle:simulate'),
+			active: onBattle,
 		},
 		{
 			key: 'calendar',

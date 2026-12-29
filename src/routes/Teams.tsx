@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { CustomLeaguePicker } from '../components/CustomLeaguePicker';
 import { IconTabBar, type IconTabItem } from '../components/IconTabBar';
 import { LeaguePicker, type LeaguePickerItem } from '../components/LeaguePicker';
-import { teamTabIcon } from '../components/team-tab-icons';
+import { teamTabIcon, type TeamTabId } from '../components/team-tab-icons';
 import { useLanguage } from '../contexts/language-context';
 import { isTeamLeague, type RankedTeam, TEAM_LEAGUES, type TeamLeague } from '../DTOs/ITeamBuilder';
 import { usePlayOnChange } from '../hooks/usePlayOnChange';
@@ -17,21 +17,30 @@ import { resolveTeamLeague } from '../lib/team-league';
 import { useLeagueDefinitions } from '../queries/leagues';
 import { useGameTranslationsData } from '../utils/game-translations-store';
 import { BattlePlan } from './teams/BattlePlan';
+import { BattleView } from './teams/BattleView';
 import { CoveragePanel } from './teams/CoveragePanel';
 import { FavoriteStar } from './teams/FavoriteStar';
 import { FavoriteTeams } from './teams/FavoriteTeams';
 import { PokemonCollection } from './teams/PokemonCollection';
+import { Rivals } from './teams/Rivals';
 import { ScoreHero } from './teams/ScoreHero';
 import { StatsPanel } from './teams/StatsPanel';
 import { Suggestions } from './teams/Suggestions';
-import { lastTeamLeague } from './teams/team-memory';
+import { battleWith, builtFrom, lastTeamLeague } from './teams/team-memory';
 import { TeamMini } from './teams/TeamMini';
 import { SlotPicker, TeamStage } from './teams/TeamStage';
 import { ThreatPanel } from './teams/ThreatPanel';
 import { TopTeams } from './teams/TopTeams';
 import { TypeProfile } from './teams/TypeProfile';
 import { useTeamAnalysis } from './teams/useTeamAnalysis';
-import { completeTeam, useSimContext, useTeamEvaluation, useTeamsData, useTeamSuggestions } from './teams/useTeamsData';
+import {
+	completeTeam,
+	useRivals,
+	useSimContext,
+	useTeamEvaluation,
+	useTeamsData,
+	useTeamSuggestions,
+} from './teams/useTeamsData';
 import { useTeamState } from './teams/useTeamState';
 import { pickToSlot, useTeamUpgrades } from './teams/useTeamUpgrades';
 import { Warnings } from './teams/Warnings';
@@ -43,21 +52,23 @@ const LEAGUE_ICON_FALLBACK: Record<TeamLeague, string> = {
 };
 
 const Teams = () => {
-	const { t } = useTranslation(['teams', 'common']);
+	const { t } = useTranslation(['teams', 'common', 'battle']);
 	const { currentGameLanguage: gl } = useLanguage();
 	const [params, setParams] = useSearchParams();
 	const navigate = useNavigate();
-	// Views of the same page: the builder, ranked teams, favorites, and the user's league collection.
+	// Views of the same page: the builder, the battle, ranked teams, favorites, and the user's league collection.
 	const { pathname } = useLocation();
 	// (the host serves the prerendered pages with a trailing slash: /teams/collection/)
 	const route = pathname.replace(/\/+$/, '');
-	const tab: 'builder' | 'top' | 'favorites' | 'collection' = route.endsWith('/top')
+	const tab: TeamTabId = route.endsWith('/top')
 		? 'top'
 		: route.endsWith('/favorites')
 			? 'favorites'
 			: route.endsWith('/collection')
 				? 'collection'
-				: 'builder';
+				: route.endsWith('/battle')
+					? 'battle'
+					: 'builder';
 	const gameTranslations = useGameTranslationsData();
 
 	const leagueParam = params.get('league');
@@ -87,13 +98,10 @@ const Teams = () => {
 	const simulating = full && evaluationQuery.isFetching && !evaluationQuery.data;
 	const stale = full && evaluationQuery.isPlaceholderData;
 
-	// Upgrades are looked for automatically, but only after the rating is in — both share one worker.
-	const suggestionsQuery = useTeamSuggestions(
-		league,
-		data,
-		team,
-		evaluationQuery.isSuccess && !evaluationQuery.isFetching
-	);
+	// Everything else is worked out automatically, but only after the rating is in — it all shares one worker.
+	const rated = evaluationQuery.isSuccess && !evaluationQuery.isFetching;
+	const rivalsQuery = useRivals(league, data, full ? team : [], tab === 'builder' && rated);
+	const suggestionsQuery = useTeamSuggestions(league, data, team, rated);
 
 	const [copied, setCopied] = useState(false);
 
@@ -154,6 +162,14 @@ const Teams = () => {
 		if (!isTeamLeague(id)) return;
 		const next = new URLSearchParams(params);
 		next.set('league', id);
+		// in the Battle view the same Pokémon meet in the new league, as that league plays them: its own IVs, level and moves
+		for (const side of ['a', 'b']) {
+			const species = next
+				.get(side)
+				?.split(',')
+				.map((member) => member.split(/[-@]/)[0]);
+			if (species) next.set(side, species.join(','));
+		}
 		setParams(next, { replace: true });
 	};
 
@@ -165,15 +181,19 @@ const Teams = () => {
 
 	const tabItems: Array<IconTabItem> = [
 		{ id: 'builder', label: t('teams:page.builderTab'), icon: teamTabIcon('builder') },
+		{ id: 'battle', label: t('teams:page.battleTab'), icon: teamTabIcon('battle') },
 		{ id: 'top', label: t('teams:page.topTab'), icon: teamTabIcon('top') },
 		{ id: 'collection', label: t('teams:page.collectionTab'), icon: teamTabIcon('collection') },
 		{ id: 'favorites', label: t('teams:page.favoritesTab'), icon: teamTabIcon('favorites') },
 	];
 
-	// Switching tabs keeps the league; a team only travels with a click on the list.
+	// Switching tabs keeps the league. A whole team goes along from the builder to the battle and back; elsewhere, with a click on the list.
 	const goToTab = (id: string) => {
-		const next = new URLSearchParams();
-		next.set('league', league);
+		const next = new URLSearchParams(
+			id === 'battle' && tab === 'builder' && team.length === 3 ? battleWith(league, encodeTeam(team)) : { league }
+		);
+		const fought = id === 'builder' && tab === 'battle' && params.get('vs') !== '1' ? builtFrom(league) : undefined;
+		if (fought) next.set('t', fought);
 		void navigate({
 			pathname:
 				id === 'top'
@@ -182,7 +202,9 @@ const Teams = () => {
 						? R.teamsFavorites
 						: id === 'collection'
 							? R.teamsCollection
-							: R.teams,
+							: id === 'battle'
+								? R.teamsBattle
+								: R.teams,
 			search: `?${next.toString()}`,
 		});
 	};
@@ -234,8 +256,8 @@ const Teams = () => {
 			<IconTabBar items={tabItems} activeId={tab} onSelect={goToTab} ariaLabel={t('teams:page.tabsAria')} />
 
 			<div ref={panelRef}>
-				{/* Best teams and Favorites carry the picker along with their search header; elsewhere (and until they load) it sits here. */}
-				{!(data.ready && (tab === 'top' || tab === 'favorites')) && leagueRow}
+				{/* Best teams, Favorites and Battle carry the picker along themselves; elsewhere (and until they load) it sits here. */}
+				{!(data.ready && (tab === 'top' || tab === 'favorites' || tab === 'battle')) && leagueRow}
 
 				{data.failed && <p className='r-muted'>{t('teams:page.loadFailed')}</p>}
 				{!data.failed && !data.ready && (
@@ -243,6 +265,10 @@ const Teams = () => {
 						<span className='r-spinner' aria-hidden='true' />
 						<p>{t('teams:page.loading')}</p>
 					</div>
+				)}
+
+				{data.ready && tab === 'battle' && ctx && (
+					<BattleView league={league} leagueLabel={leagueLabel} leagueRow={leagueRow} data={data} ctx={ctx} />
 				)}
 
 				{data.ready && tab === 'top' && (
@@ -323,6 +349,15 @@ const Teams = () => {
 						{full && (
 							<div className='r-tm-actions'>
 								<FavoriteStar league={league} members={team} data={data} />
+								<Link
+									className='r-tm-btn'
+									to={{
+										pathname: R.teamsBattle,
+										search: battleWith(league, encodeTeam(team)),
+									}}
+								>
+									{t('battle:team.fight')}
+								</Link>
 								<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={() => void copyLink()}>
 									{copied ? t('teams:builder.copied') : t('teams:builder.copyLink')}
 								</button>
@@ -376,6 +411,19 @@ const Teams = () => {
 										</div>
 									)}
 								</div>
+							</>
+						)}
+
+						{full && (rivalsQuery.data ?? rivalsQuery.isFetching) && (
+							<>
+								<h2 className='r-section-h'>{t('teams:rivals.heading')}</h2>
+								<Rivals
+									league={league}
+									data={data}
+									team={team}
+									results={rivalsQuery.data}
+									stale={rivalsQuery.isPlaceholderData}
+								/>
 							</>
 						)}
 

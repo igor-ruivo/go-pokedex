@@ -6,6 +6,8 @@
  */
 import { expose } from 'comlink';
 
+import type { Shields } from '../lib/battle-sim';
+import { contextOf, findMatchups, type Matchups } from '../lib/counters';
 import type {
 	AlternativePick,
 	EvaluatorInit,
@@ -14,8 +16,12 @@ import type {
 	TeamSlot,
 } from '../lib/pvp-sim/team-eval';
 import { TeamEvaluator } from '../lib/pvp-sim/team-eval';
+import type { SimContext } from '../lib/pvp-sim/types';
+import { fightRivals, type Rivalry } from '../lib/rivals';
+import type { TeamSlotDescriptor } from '../lib/team-analysis';
 
 let evaluator: TeamEvaluator | undefined;
+let ctx: SimContext | undefined;
 let currentKey = '';
 
 const requireEvaluator = (): TeamEvaluator => {
@@ -28,6 +34,7 @@ const api = {
 	init(key: string, init: EvaluatorInit): void {
 		if (key === currentKey && evaluator) return;
 		evaluator = new TeamEvaluator(init);
+		ctx = contextOf(init);
 		currentKey = key;
 	},
 	evaluate(team: Array<TeamSlot>): TeamEvaluation {
@@ -40,6 +47,19 @@ const api = {
 	/** Every single-slot swap with the threat score it would give — callers choose which to surface. */
 	swaps(team: Array<TeamSlot>): Array<AlternativePick> {
 		return requireEvaluator().swaps(team);
+	},
+	/** How a team does against others, three against three. */
+	rivals(
+		team: ReadonlyArray<TeamSlotDescriptor>,
+		rivals: ReadonlyArray<ReadonlyArray<TeamSlotDescriptor>>,
+		shields: Shields
+	): Rivalry {
+		if (!ctx) throw new Error('Rivals asked for before init');
+		return fightRivals(ctx, team, rivals, shields);
+	},
+	/** Who a Pokémon beats in a league and who beats it. On its own: it doesn't matter which league the evaluator is for. */
+	matchups(init: EvaluatorInit, speciesId: string): Matchups {
+		return findMatchups(init, speciesId);
 	},
 };
 

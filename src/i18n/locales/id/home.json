@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Pendamping Pokémon GO",
 		"title": "Semua yang kamu butuhkan, saat bermain.",
-		"subtitle": "Event langsung, peringkat liga, pembuat tim yang mengenal koleksimu, dan pembersihan penyimpanan sekali ketuk. Gratis, cepat, dalam bahasamu.",
 		"ctaTeams": "Buat tim",
-		"ctaRegister": "Pokémon saya",
 		"ctaPvp": "Peringkat PvP",
 		"ctaRaid": "Penyerang Raid"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Alat",
+		"battlePitch": "3 lawan 3 atau 1 lawan 1 melawan AI. Mainkan sendiri atau lihat siapa yang menang.",
 		"collectionPitch": "Pokémon yang kamu miliki, siap untuk menyusun tim.",
 		"searchesPitch": "Bersihkan penyimpananmu dalam hitungan detik."
 	},

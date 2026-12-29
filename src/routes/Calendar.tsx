@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 
 import { bonusBullet, BonusIcons, DEFAULT_BONUS_ICON } from '../components/BonusBullet';
 import { EventActions } from '../components/EventActions';
@@ -41,6 +41,7 @@ import {
 import { gblEventId } from '../lib/gbl';
 import { BONUS_ICON_URL, bonusIcons } from '../lib/milestone-icons';
 import { CALENDAR_TABS, type CalendarTab, R } from '../lib/nav';
+import { rememberedEvent, rememberEvent } from '../lib/open-event';
 import { sortByCalendarRelevance, useRelevanceSets } from '../lib/relevance';
 import { scrollOneStep } from '../lib/scroll-step';
 import { useCalendar } from '../queries/calendar';
@@ -793,6 +794,9 @@ const EventCard = ({
 	);
 };
 
+/** Whether the events have been on screen since the site was loaded: what tells going back to them from opening a link. */
+let visited = false;
+
 const EventsTab = () => {
 	const { t } = useTranslation(['calendar']);
 	const {
@@ -812,14 +816,29 @@ const EventsTab = () => {
 	// the cards name and draw the Pokémon an event features, so they wait for the species data too
 	const { fetchCompleted: pokemonFetchCompleted } = usePokemon();
 	// An event named in the link (?event=…, from the Home page) starts open, and the page scrolls to it once it is drawn.
-	const [searchParams] = useSearchParams();
+	// The one that was open last is still open when the page is visited again (see `open-event`).
+	const [searchParams, setSearchParams] = useSearchParams();
 	const linkedId = searchParams.get('event');
-	const [openId, setOpenId] = useState<string | null>(linkedId);
+	const [openId, setOpenId] = useState<string | null>(() => linkedId ?? rememberedEvent());
+	const navigationType = useNavigationType();
 	const { currentGameLanguage: gl } = useLanguage();
 	const { seenIds, markSeen } = useSeenEvents();
 	const scrolledTo = useRef<string | null>(null);
 	// opening an event closes the one that was open, which can be above it: the one just opened is kept where it was on the screen
 	const holdAnchor = useScrollAnchor(openId);
+	const toggle = (id: string, card: HTMLElement | null) => {
+		const opening = id !== openId;
+		const next = opening ? id : null;
+		holdAnchor(card, opening);
+		setOpenId(next);
+		rememberEvent(next);
+		// the address names the open event, for Back and for whoever it is sent to; the page is where it should be already
+		scrolledTo.current = id;
+		setSearchParams(next === null ? {} : { event: next }, { replace: true });
+		// Only marking it seen on *open* (not close) — that's the
+		// action that actually means "you looked at this one".
+		if (opening) markSeen(id);
+	};
 
 	const ready =
 		postsFetchCompleted &&
@@ -873,7 +892,12 @@ const EventsTab = () => {
 			return;
 		scrolledTo.current = linkedId;
 		setOpenId(linkedId);
+		rememberEvent(linkedId);
 		markSeen(linkedId);
+		// back on a page that was left: the browser puts it where it was, which can be far down the event
+		const returning = visited && String(navigationType) === 'POP';
+		visited = true;
+		if (returning) return;
 		requestAnimationFrame(() => {
 			const card = [...document.querySelectorAll<HTMLElement>('[data-event]')].find(
 				(el) => el.dataset.event === linkedId
@@ -883,7 +907,10 @@ const EventsTab = () => {
 				behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
 			});
 		});
-	}, [linkedId, list, gblSeason, markSeen]);
+	}, [linkedId, list, gblSeason, markSeen, navigationType]);
+	useEffect(() => {
+		if (ready) visited = true;
+	}, [ready]);
 
 	if (!ready) return <Spinner />;
 	if (list.length === 0) return <p className='r-muted'>{t('calendar:events.noEvents')}</p>;
@@ -904,14 +931,7 @@ const EventsTab = () => {
 							isSeason={p.id === seasonId}
 							unseen={!seenIds.has(p.id)}
 							open={p.id === openId}
-							onToggle={(card) => {
-								const opening = p.id !== openId;
-								holdAnchor(card, opening);
-								setOpenId(opening ? p.id : null);
-								// Only marking it seen on *open* (not close) — that's the
-								// action that actually means "you looked at this one".
-								if (opening) markSeen(p.id);
-							}}
+							onToggle={(card) => toggle(p.id, card)}
 							preferSubtitle={prefersSubtitle(p, gl, dupeTitles)}
 						/>
 						{gblCard && p.id === seasonId && (
@@ -921,13 +941,7 @@ const EventsTab = () => {
 								endDate={p.endDate}
 								unseen={!seenIds.has(gblEventId(gblCard))}
 								open={gblEventId(gblCard) === openId}
-								onToggle={(card) => {
-									const id = gblEventId(gblCard);
-									const opening = id !== openId;
-									holdAnchor(card, opening);
-									setOpenId(opening ? id : null);
-									if (opening) markSeen(id);
-								}}
+								onToggle={(card) => toggle(gblEventId(gblCard), card)}
 							/>
 						)}
 					</Fragment>

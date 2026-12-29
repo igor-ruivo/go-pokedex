@@ -6,7 +6,7 @@ const INK = '#11151c';
 
 /** The Poké Ball itself (the O), drawn in a 100 × 100 box at (100, 12) of the logo's own coordinates. */
 const Ball = ({ ball, clip }: { ball: string; clip: string }) => (
-	<g className='h-mark-ball'>
+	<g>
 		<circle cx='150' cy='62' r='50' fill={INK} />
 		<g clipPath={`url(#${clip})`}>
 			<rect x='100' y='12' width='100' height='100' fill={`url(#${ball})`} />
@@ -28,16 +28,13 @@ const Ball = ({ ball, clip }: { ball: string; clip: string }) => (
 
 /**
  * The GO of "GO Pokédex": the Poké Ball is the O, and a G bites into it, drawn with the ball's own colours turned upside down
- * (white above, red below) and its crossbar running into the ball. All paths, no font: it scales from the app bar to the hero.
- * With `animate` the G draws itself once and the ball gives a small wobble now and then.
+ * (white above, red below) and its crossbar running into the ball. All paths, no font: it scales to any size.
  */
 export const BrandMark = ({
 	className,
-	animate = false,
 	label,
 }: {
 	className?: string;
-	animate?: boolean;
 	/** The accessible name; without it the mark is decorative. */
 	label?: string;
 }) => {
@@ -47,7 +44,7 @@ export const BrandMark = ({
 	const clip = `${id}-c`;
 	return (
 		<svg
-			className={`h-mark${animate ? ' h-mark--animate' : ''}${className ? ` ${className}` : ''}`}
+			className={className}
 			viewBox='0 0 208 124'
 			role={label ? 'img' : undefined}
 			aria-label={label}
@@ -71,8 +68,8 @@ export const BrandMark = ({
 
 			{/* the G: an outline in the ball's ink so it reads on any background, then its two-colour body */}
 			<g fill='none' strokeLinecap='round' strokeLinejoin='round'>
-				<path className='h-mark-g' d='M98 31.8A47 47 0 1 0 109 62L70 62' stroke={INK} strokeWidth='28' />
-				<path className='h-mark-g' d='M98 31.8A47 47 0 1 0 109 62L70 62' stroke={`url(#${g})`} strokeWidth='19' />
+				<path d='M98 31.8A47 47 0 1 0 109 62L70 62' stroke={INK} strokeWidth='28' />
+				<path d='M98 31.8A47 47 0 1 0 109 62L70 62' stroke={`url(#${g})`} strokeWidth='19' />
 			</g>
 
 			{/* the ball, in front: the G's mouth closes around its left side */}

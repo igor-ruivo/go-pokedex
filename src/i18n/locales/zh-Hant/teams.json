@@ -2,6 +2,7 @@
 	"page": {
 		"title": "隊伍",
 		"builderTab": "組隊器",
+		"battleTab": "對戰",
 		"topTab": "排名",
 		"favoritesTab": "我的最愛",
 		"collectionTab": "我的寶可夢",
@@ -168,6 +169,14 @@
 		"holesHint": "這些頂尖寶可夢在你的隊伍中沒有好的對策。可以考慮能應付其中一部分的選擇。",
 		"noHoles": "每隻頂尖寶可夢在這支隊伍中都有對策。",
 		"moreHoles": "另有 {{n}} 隻"
+	},
+	"rivals": {
+		"heading": "對上最強隊伍",
+		"tally": "雙方各有兩個防護盾、皆由 AI 操作時，你的隊伍能擊敗前 {{total}} 強隊伍中的 {{n}} 隊。點選隊伍即可觀看對戰。",
+		"lost": "能擊敗你的隊伍",
+		"beaten": "你能擊敗的隊伍",
+		"score": "分數是你的隊伍的，介於 0 到 1000：高於 500 即獲勝。",
+		"none": "沒有。"
 	},
 	"typing": {
 		"heading": "屬性",

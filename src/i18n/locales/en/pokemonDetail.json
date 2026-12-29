@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "PvPoke’s battle rating with the best IVs and one shield each, from 0 to 1000: above 500 is a win. Tap a Pokémon to see that battle.",
 		"tierLabel": {
 			"t1": "Tier 1",
 			"t3": "Tier 3",

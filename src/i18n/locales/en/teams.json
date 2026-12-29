@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Teams",
 		"builderTab": "Builder",
+		"battleTab": "Battle",
 		"topTab": "Ranks",
 		"favoritesTab": "Favorites",
 		"collectionTab": "My Pokémon",
@@ -168,6 +169,14 @@
 		"holesHint": "These top-ranked Pokémon have no good answer on your team. Consider a pick that handles some of them.",
 		"noHoles": "Every top Pokémon has an answer on this team.",
 		"moreHoles": "+{{n}} more"
+	},
+	"rivals": {
+		"heading": "Against the best teams",
+		"tally": "Your team beats {{n}} of the {{total}} best teams, with two shields each and the AI playing both sides. Tap a team to see the battle.",
+		"lost": "Teams that beat yours",
+		"beaten": "Teams yours beats",
+		"score": "The score is your team’s, from 0 to 1000: above 500 it wins.",
+		"none": "None of them."
 	},
 	"typing": {
 		"heading": "Typing",

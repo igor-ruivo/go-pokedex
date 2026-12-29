@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "En iyi IV’lerle ve her birinde bir kalkan varken PvPoke’un savaş puanı, 0 ile 1000 arasında: 500’ün üstü galibiyettir. O savaşı görmek için bir Pokémon’a dokun.",
 		"tierLabel": {
 			"t1": "1. Seviye",
 			"t3": "3. Seviye",

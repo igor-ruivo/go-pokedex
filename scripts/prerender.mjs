@@ -109,6 +109,13 @@ const STATIC_PAGES = [
 		image: `${SITE}/images/leagues/great.png`,
 	},
 	{
+		path: '/teams/battle',
+		title: 'PvP Battle Simulator — GO Pokédex',
+		description:
+			'Play and simulate Pokémon GO PvP battles, 1v1 or 3v3 with switching, for Great, Ultra and Master League: who wins with 0, 1 or 2 shields, move by move.',
+		image: `${SITE}/images/leagues/great.png`,
+	},
+	{
 		path: '/teams/top',
 		title: 'Best PvP Teams — GO Pokédex',
 		description:
@@ -252,6 +259,7 @@ const READY_SELECTORS = [
 	[/^\/rankings\/raid\/\w+$/, '.r-rank-row, .r-ctr-row'],
 	[/^\/rankings\/raid$/, '.r-rank-head'],
 	[/^\/rankings\//, '.r-rank-row, .r-pc'],
+	[/^\/teams\/battle$/, '.r-bt-lobby'],
 	[/^\/teams\/top$/, '.r-tm-board-card'],
 	[/^\/teams\/collection$/, '.r-tm-collection-count, .r-tm-empty, .r-tm-card'],
 	[/^\/teams\/favorites$/, '.r-tm-board-card, .r-tm-empty'],

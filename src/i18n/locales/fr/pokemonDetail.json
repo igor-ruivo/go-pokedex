@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "Note de combat PvPoke avec les meilleurs IV et un bouclier chacun, de 0 à 1000 : au-dessus de 500, c’est une victoire. Touche un Pokémon pour voir ce combat.",
 		"tierLabel": {
 			"t1": "Niveau 1",
 			"t3": "Niveau 3",

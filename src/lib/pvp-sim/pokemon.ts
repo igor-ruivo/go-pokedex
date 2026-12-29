@@ -432,6 +432,19 @@ export class SimPokemon {
 		this.resetMoves();
 	}
 
+	/**
+	 * Comes into a battle that is already on (a team battle), as it was when it last left it: with its HP and energy, the shields
+	 * its team still has, and without its stat changes.
+	 */
+	switchIn(shields: number) {
+		this.shields = shields;
+		this.cooldown = 0;
+		this.statBuffs = [0, 0];
+		if (this.formChange?.resetOnSwitch) this.changeForm(this.startFormId);
+		this.applyStatBuffs(this.nativeStatBuffs);
+		this.resetMoves();
+	}
+
 	/** 1 - 0 rating out of 1000 for how the last simulated battle went for this Pokémon. */
 	getBattleRating(): number {
 		const opponent = this.battle?.getOpponent(this.index);

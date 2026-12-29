@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { GameLanguage } from '../contexts/language-context';
 import type { IEntry, IPostEntry, IRocketGrunt } from '../DTOs/INews';
 import type { IRichBlock } from '../DTOs/IRichText';
+import { withoutHiddenEvents } from '../lib/hidden-events';
 import {
 	currentBossesUrl,
 	currentEggsUrl,
@@ -104,7 +105,7 @@ const calendarQuery = <T>(key: string, url: string) => ({
 
 /** Everything behind the /calendar routes: events, season, raids, eggs, rocket line-ups. */
 export const useCalendar = (): CalendarData => {
-	const posts = useQuery(calendarQuery<Array<IPostEntry>>('events', eventsUrl));
+	const posts = useQuery({ ...calendarQuery<Array<IPostEntry>>('events', eventsUrl), select: withoutHiddenEvents });
 	const season = useQuery(calendarQuery<IPostEntry>('season', seasonUrl));
 	const specialBosses = useQuery(calendarQuery<Array<ILeekduckSpecialRaidBoss>>('special-bosses', specialBossesUrl));
 	const spotlightHours = useQuery(calendarQuery<Array<ILeekduckSpotlightHour>>('spotlight-hours', spotlightHoursUrl));

@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Takımlar",
 		"builderTab": "Oluşturucu",
+		"battleTab": "Savaş",
 		"topTab": "Sıralamalar",
 		"favoritesTab": "Favoriler",
 		"collectionTab": "Pokémonlarım",
@@ -168,6 +169,14 @@
 		"holesHint": "Bu üst düzey Pokémon'ların takımında iyi bir cevabı yok. Bazılarını çözen bir seçim düşün.",
 		"noHoles": "Her üst düzey Pokémon'un bu takımda bir cevabı var.",
 		"moreHoles": "+{{n}} tane daha"
+	},
+	"rivals": {
+		"heading": "En iyi takımlara karşı",
+		"tally": "Takımın, ikişer kalkanla ve iki tarafı da yapay zekâ oynarken en iyi {{total}} takımın {{n}} tanesini yeniyor. Savaşı görmek için bir takıma dokun.",
+		"lost": "Senin takımını yenenler",
+		"beaten": "Senin takımının yendikleri",
+		"score": "Puan senin takımına ait, 0 ile 1000 arasında: 500’ün üstü galibiyet demek.",
+		"none": "Hiçbiri."
 	},
 	"typing": {
 		"heading": "Tipler",

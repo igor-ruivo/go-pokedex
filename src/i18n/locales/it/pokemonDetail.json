@@ -124,6 +124,7 @@
 		}
 	},
 	"counters": {
+		"scoreHint": "Punteggio di lotta di PvPoke con gli IV migliori e uno scudo a testa, da 0 a 1000: sopra 500 è una vittoria. Tocca un Pokémon per vedere quella lotta.",
 		"tierLabel": {
 			"t1": "Livello 1",
 			"t3": "Livello 3",

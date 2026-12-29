@@ -141,6 +141,10 @@
 	--role-switch: #f5a623;
 	--role-closer: #ef5b8f;
 
+	/* the two sides of a 1v1 battle: told apart by colour-blind players too */
+	--side-a: #3d8fe8;
+	--side-b: #e07b2a;
+
 	/* the two ends of a team-score tier's gradient, top tier first */
 	--tier-elite-a: #2fbf7a;
 	--tier-elite-b: #6fd69a;
@@ -268,6 +272,10 @@
 	--role-lead: #2b6fd6;
 	--role-switch: #c77a08;
 	--role-closer: #d63a7a;
+
+	/* the two sides of a 1v1 battle */
+	--side-a: #2a78d6;
+	--side-b: #d9601a;
 
 	--tier-elite-a: #26a566;
 	--tier-elite-b: #5ec085;

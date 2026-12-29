@@ -4,9 +4,6 @@ import { Link } from 'react-router-dom';
 
 import { AdornedSprite } from '../components/AdornedSprite';
 import { BonusIcons } from '../components/BonusBullet';
-import { BrandMark } from '../components/BrandMark';
-import { CollectionIcon, TeamBuilderIcon } from '../components/NavIcons';
-import { RaidIcon } from '../components/RaidIcon';
 import { SparkleIcon } from '../components/SparkleIcon';
 import { TeamTabIcon } from '../components/team-tab-icons';
 import { GameLanguage, useLanguage } from '../contexts/language-context';
@@ -15,7 +12,6 @@ import type { IGamemasterPokemon } from '../DTOs/IGamemasterPokemon';
 import type { IPostEntry } from '../DTOs/INews';
 import { useLiveNow } from '../hooks/useLiveNow';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useUnseenEventsCount } from '../hooks/useUnseenEventsCount';
 import {
 	duplicateTitles,
 	eventDisplayTitle,
@@ -48,6 +44,7 @@ import { useCalendar } from '../queries/calendar';
 import { usePokemon } from '../queries/pokemon';
 import gameTranslator, { GameTranslatorKeys } from '../utils/GameTranslator';
 import { CommunityDays } from './home/CommunityDays';
+import { HomeHero } from './home/HomeHero';
 import { LeagueCards } from './home/LeagueCards';
 import { PokeAvatar } from './home/PokeAvatar';
 import { PokemonSpotlight } from './home/PokemonSpotlight';
@@ -210,7 +207,6 @@ const EventCard = ({
 						)}
 						{kinds.map((kind) => (
 							<li key={kind}>
-								{/* the plate is the box and the picture inside it carries the light theme's contour (eggs, raids, the Max Battle symbol…) */}
 								<span className='h-kind' title={label(kind)}>
 									<img
 										src={kind === 'raids' ? RAID_EGG_ICON[raidEggKind(post.raids)] : KIND_ICON[kind]}
@@ -233,10 +229,9 @@ const Skeleton = ({ className }: { className: string }) => (
 );
 
 const Home = () => {
-	const { t } = useTranslation(['home', 'calendar', 'common', 'teams', 'rankings', 'pokemonDetail']);
+	const { t } = useTranslation(['home', 'calendar', 'common', 'teams', 'battle', 'rankings', 'pokemonDetail']);
 	const { currentGameLanguage: gl } = useLanguage();
 	const now = useLiveNow();
-	const unseenEvents = useUnseenEventsCount();
 	const { gamemasterPokemon, fetchCompleted: pokemonReady } = usePokemon();
 	const calendar = useCalendar();
 
@@ -284,6 +279,8 @@ const Home = () => {
 	const byRelevance = <T extends { speciesId: string }>(list: ReadonlyArray<T>): Array<T> =>
 		sortByCalendarRelevance(list, (e) => e.speciesId, gamemasterPokemon, sets);
 
+	const raidsReady =
+		calendar.currentBossesFetchCompleted && calendar.postsFetchCompleted && calendar.specialBossesFetchCompleted;
 	// One Pokémon per card, and how many more the card has behind it. The sorts walk evolution families, so they are redone only when
 	// what they sort changes (the clock ticks every second, and `nowRaids` is a new array each time).
 	const raidKey = nowRaids.map((e) => `${e.speciesId}:${e.kind}`).join();
@@ -363,8 +360,7 @@ const Home = () => {
 			hero: raids.hero,
 			more: Math.max(0, raids.count - 1),
 			shadow: false,
-			ready:
-				calendar.currentBossesFetchCompleted && calendar.postsFetchCompleted && calendar.specialBossesFetchCompleted,
+			ready: raidsReady,
 		},
 		{
 			to: R.calendar('max'),
@@ -412,66 +408,7 @@ const Home = () => {
 
 	return (
 		<div className='h-page'>
-			<section className='h-hero'>
-				<div className='h-lockup'>
-					<BrandMark animate label={t('common:app.name')} className='h-hero-mark' />
-					<span className='h-lockup-word' aria-hidden='true'>
-						Pokédex
-					</span>
-				</div>
-				<p className='h-eyebrow'>{t('home:hero.eyebrow')}</p>
-				<h1>{t('home:hero.title')}</h1>
-				<p className='h-lede'>{t('home:hero.subtitle')}</p>
-				<nav className='h-dock' aria-label={t('common:app.name')}>
-					<Link to={R.pokedex} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<img src='/images/nav/pokedex.png' alt='' />
-						</span>
-						<span>Pokédex</span>
-					</Link>
-					<Link to={R.teamsCollection} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<CollectionIcon />
-						</span>
-						<span>{t('home:hero.ctaRegister')}</span>
-					</Link>
-					<Link to={R.rankings('great')} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<img src='/images/nav/rankings.webp' alt='' />
-						</span>
-						<span>{t('home:hero.ctaPvp')}</span>
-					</Link>
-					<Link to={R.rankings('raid')} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<RaidIcon />
-						</span>
-						<span>{t('home:hero.ctaRaid')}</span>
-					</Link>
-					<Link to={R.teams} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<TeamBuilderIcon />
-						</span>
-						<span>{t('home:hero.ctaTeams')}</span>
-					</Link>
-					<Link to={R.calendar()} className='h-dock-item'>
-						<span className='h-dock-art'>
-							<img src='/images/nav/calendar.png' alt='' />
-							{unseenEvents > 0 && (
-								<i
-									className='h-dock-badge'
-									aria-label={t('common:nav.calendarBadge', {
-										label: t('common:nav.calendar.label'),
-										count: unseenEvents,
-									})}
-								>
-									{unseenEvents > 9 ? '9+' : unseenEvents}
-								</i>
-							)}
-						</span>
-						<span>{t('calendar:tabs.events')}</span>
-					</Link>
-				</nav>
-			</section>
+			<HomeHero />
 
 			<section className='h-section' aria-labelledby='h-now'>
 				<header className='h-sh'>
@@ -582,6 +519,19 @@ const Home = () => {
 					</div>
 				</header>
 				<div className='h-tiles h-tiles--2'>
+					<div className='h-tile h-tile--row h-tile--wide'>
+						<span className='h-tile-icon'>
+							<TeamTabIcon id='battle' size={32} />
+						</span>
+						<div>
+							<h3>
+								<Link to={R.teamsBattle} className='h-stretch'>
+									{t('battle:simulate')}
+								</Link>
+							</h3>
+							<p>{t('home:tools.battlePitch')}</p>
+						</div>
+					</div>
 					<div className='h-tile h-tile--row'>
 						<span className='h-tile-icon'>
 							<TeamTabIcon id='collection' size={32} />

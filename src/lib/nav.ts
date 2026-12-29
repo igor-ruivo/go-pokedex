@@ -21,6 +21,7 @@ export const R = {
 	/** One event of the Events tab: opened and scrolled into view when the page loads. */
 	calendarEvent: (eventId: string): string => `/calendar/events?event=${encodeURIComponent(eventId)}`,
 	teams: '/teams',
+	teamsBattle: '/teams/battle',
 	teamsTop: '/teams/top',
 	teamsFavorites: '/teams/favorites',
 	teamsCollection: '/teams/collection',

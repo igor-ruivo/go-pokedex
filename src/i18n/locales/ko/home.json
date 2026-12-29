@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "포켓몬 GO 도우미",
 		"title": "플레이하는 동안 필요한 모든 것.",
-		"subtitle": "실시간 이벤트, 리그 랭킹, 내 컬렉션을 아는 팀 빌더, 한 번의 탭으로 보관함 정리. 무료이고 빠르며 내 언어로.",
 		"ctaTeams": "팀 만들기",
-		"ctaRegister": "내 포켓몬",
 		"ctaPvp": "PvP 랭킹",
 		"ctaRaid": "레이드 공격수"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "도구",
+		"battlePitch": "AI와 3 대 3 또는 1 대 1. 직접 플레이하거나 누가 이기는지 확인하세요.",
 		"collectionPitch": "보유한 포켓몬으로 바로 팀을 구성하세요.",
 		"searchesPitch": "보관함을 몇 초 만에 정리하세요."
 	},

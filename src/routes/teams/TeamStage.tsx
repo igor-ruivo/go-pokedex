@@ -422,7 +422,8 @@ interface MemberCardProps {
 	/** Open the IVs / the level dialog for this member (the stage owns them: a dialog can't sit inside an animated card). */
 	onEditIvs: () => void;
 	onEditLevel: () => void;
-	onRemove: () => void;
+	/** Without it the card has no × (a battle always has both its Pokémon). */
+	onRemove?: (() => void) | undefined;
 	/** Only on the empty cards of a team that has one or two Pokémon: finish the team with the best teammates. */
 	suggestion?: { pending: boolean; onSuggest: () => void } | undefined;
 	onConfirm?: (() => void) | undefined;
@@ -443,6 +444,10 @@ interface MemberCardProps {
 	buddy?: { on: boolean; label: string; hint: string; onToggle: () => void } | undefined;
 	/** The Super Max Mega toggle, only for a species that can be one. */
 	superMega?: { on: boolean; label: string; hint: string; onToggle: () => void } | undefined;
+	/** Who of a team starts the battle, where that is the player's to say. */
+	lead?: { on: boolean; label: string; hint: string; onToggle: () => void } | undefined;
+	/** Without a Pokémon, there is one all the same: the player just doesn't know which. This is what picking one is called then. */
+	unknown?: string | undefined;
 	nicknameLabel?: string | undefined;
 }
 
@@ -470,7 +475,9 @@ export const MemberCard = ({
 	overCap = false,
 	buddy,
 	superMega,
+	lead,
 	nicknameLabel,
+	unknown,
 }: MemberCardProps) => {
 	const { t } = useTranslation(['teams', 'pokemonDetail']);
 	const roles = roleNames(t);
@@ -492,9 +499,9 @@ export const MemberCard = ({
 					<>
 						<button type='button' className='r-tm-empty-add' onClick={onChangePokemon}>
 							<span className='r-tm-plus' aria-hidden='true'>
-								+
+								{unknown ? '?' : '+'}
 							</span>
-							<b>{t('teams:builder.emptySlot')}</b>
+							<b>{unknown ?? t('teams:builder.emptySlot')}</b>
 							<span className='r-muted'>{t('teams:builder.slotN', { n: index + 1 })}</span>
 						</button>
 						{suggestion && (
@@ -560,9 +567,16 @@ export const MemberCard = ({
 					)}
 				</>
 			)}
-			<button type='button' className='r-tm-remove' aria-label={t('teams:builder.remove', { name })} onClick={onRemove}>
-				×
-			</button>
+			{onRemove && (
+				<button
+					type='button'
+					className='r-tm-remove'
+					aria-label={t('teams:builder.remove', { name })}
+					onClick={onRemove}
+				>
+					×
+				</button>
+			)}
 
 			<button
 				type='button'
@@ -581,6 +595,11 @@ export const MemberCard = ({
 					{name}
 				</button>
 			</h3>
+			{lead && (
+				<button type='button' className='r-tm-lead' aria-pressed={lead.on} title={lead.hint} onClick={lead.onToggle}>
+					{lead.label}
+				</button>
+			)}
 			{onNicknameChange && (
 				<input
 					className='r-tm-nickname'
@@ -742,6 +761,8 @@ export const TeamMemberEditor = ({
 	nickname,
 	onNicknameChange,
 	nicknameLabel,
+	lead,
+	unknown,
 	buddyTaken = false,
 }: Omit<
 	MemberCardProps,
@@ -865,6 +886,8 @@ export const TeamMemberEditor = ({
 				overCap={!!member && member.stats.cp > cpCap}
 				buddy={buddy}
 				superMega={superMega}
+				lead={lead}
+				unknown={unknown}
 				nicknameLabel={nicknameLabel}
 			/>
 			{member && pokemon && editing === 'ivs' && (

@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Équipes",
 		"builderTab": "Créateur",
+		"battleTab": "Combat",
 		"topTab": "Rangs",
 		"favoritesTab": "Favoris",
 		"collectionTab": "Mes Pokémon",
@@ -168,6 +169,14 @@
 		"holesHint": "Ces Pokémon du top n'ont pas de bonne réponse dans ton équipe. Envisage un choix qui en gère quelques-uns.",
 		"noHoles": "Chaque Pokémon du top a une réponse dans cette équipe.",
 		"moreHoles": "+{{n}} de plus"
+	},
+	"rivals": {
+		"heading": "Face aux meilleures équipes",
+		"tally": "Ton équipe bat {{n}} des {{total}} meilleures équipes, avec deux boucliers chacune et l’IA des deux côtés. Touche une équipe pour voir le combat.",
+		"lost": "Équipes qui battent la tienne",
+		"beaten": "Équipes que la tienne bat",
+		"score": "Le score est celui de ton équipe, de 0 à 1000 : au-dessus de 500, elle gagne.",
+		"none": "Aucune."
 	},
 	"typing": {
 		"heading": "Types",

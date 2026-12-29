@@ -52,6 +52,12 @@ const STATIC_PAGES: Record<string, { title: string; description: string; image?:
 			'Rate a team of 3 for Pokémon GO Great, Ultra and Master League: threat score, type coverage, bulk, and the best lead, switch and closer order.',
 		image: '/images/leagues/great.png',
 	},
+	'/teams/battle': {
+		title: 'PvP Battle Simulator — GO Pokédex',
+		description:
+			'Play and simulate Pokémon GO PvP battles, 1v1 or 3v3 with switching, for Great, Ultra and Master League: who wins with 0, 1 or 2 shields, move by move.',
+		image: '/images/leagues/great.png',
+	},
 	'/teams/top': {
 		title: 'Best PvP Teams — GO Pokédex',
 		description:

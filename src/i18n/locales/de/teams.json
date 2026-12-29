@@ -2,6 +2,7 @@
 	"page": {
 		"title": "Teams",
 		"builderTab": "Builder",
+		"battleTab": "Kampf",
 		"topTab": "Ränge",
 		"favoritesTab": "Favoriten",
 		"collectionTab": "Meine Pokémon",
@@ -168,6 +169,14 @@
 		"holesHint": "Für diese Top-Pokémon hat dein Team keine gute Antwort. Überlege eine Wahl, die einige davon abdeckt.",
 		"noHoles": "Für jedes Top-Pokémon gibt es in diesem Team eine Antwort.",
 		"moreHoles": "+{{n}} weitere"
+	},
+	"rivals": {
+		"heading": "Gegen die besten Teams",
+		"tally": "Dein Team besiegt {{n}} der {{total}} besten Teams, mit je zwei Schilden und der KI auf beiden Seiten. Tippe auf ein Team, um den Kampf zu sehen.",
+		"lost": "Teams, die deins besiegen",
+		"beaten": "Teams, die deins besiegt",
+		"score": "Die Wertung ist die deines Teams, von 0 bis 1000: Über 500 gewinnt es.",
+		"none": "Keins davon."
 	},
 	"typing": {
 		"heading": "Typen",

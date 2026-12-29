@@ -1,10 +1,7 @@
 {
 	"hero": {
-		"eyebrow": "Companheiro de Pokémon GO",
 		"title": "Tudo o que precisas, enquanto jogas.",
-		"subtitle": "Eventos em direto, rankings das ligas, um construtor de equipas que conhece a tua coleção e limpeza do armazenamento com um toque. Grátis, rápido e no teu idioma.",
 		"ctaTeams": "Criar uma equipa",
-		"ctaRegister": "Meus Pokémon",
 		"ctaPvp": "Ranks PvP",
 		"ctaRaid": "Atacantes de Reide"
 	},
@@ -54,6 +51,7 @@
 	},
 	"tools": {
 		"title": "Ferramentas",
+		"battlePitch": "3 contra 3 ou 1 contra 1 contra uma IA. Joga tu ou vê quem ganha.",
 		"collectionPitch": "Os Pokémon que tens, prontos para montar equipas.",
 		"searchesPitch": "Limpa o armazenamento em segundos."
 	},
