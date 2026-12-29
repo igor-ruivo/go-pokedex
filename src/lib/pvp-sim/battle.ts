@@ -8,7 +8,7 @@ const CHARGED_MINIGAME_TIME = 10000;
 /** A battle that hasn't ended after this long (ms of simulated time) is called off. */
 const MAX_BATTLE_TIME = 240000;
 /** …and one that is played: what the game's own settings say (`COMBAT_SETTINGS`, December 2026), as for the switches. */
-const MAX_DUEL_TIME = 270000;
+export const MAX_DUEL_TIME = 270000;
 /** After a switch, how long it is until the next one (ms of turns: it stands still for a Charged Move). One forced by a faint doesn't count. */
 export const SWITCH_TIME = 45000;
 /** Switches come before anything else that happens in a turn. */

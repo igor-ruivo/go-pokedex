@@ -7,8 +7,7 @@ import path from 'path';
 const DEX = process.env.DEX_SERVER_DIR ?? path.join(import.meta.dirname, '..', '..', '..', 'dex-server');
 
 import TeamBuilderParserImport from '../../../dex-server/src/parsers/teams/team-builder-parser';
-import { PVPOKE_MOVES_URL, metaGroupUrl } from '../../../dex-server/src/parsers/teams/config';
-import { POKEMON_CONFIG } from '../../../dex-server/src/parsers/pokemon/config/pokemon-config';
+import { PVPOKE_SRC_URL } from '../../../dex-server/src/parsers/teams/config';
 import { TeamEvaluator } from '../../src/lib/pvp-sim/team-eval';
 
 // dex-server is CommonJS, so from this ES module its default export arrives wrapped one level deeper.
@@ -28,14 +27,14 @@ const team = ivMode || fixtureMode ? [] : JSON.parse(arg3.startsWith('@') ? fs.r
 const orig = ivMode || fixtureMode ? {} : JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
 const read = (f: string) => JSON.parse(fs.readFileSync(`${PV}/${f}`, 'utf8'));
 
-const files: Record<string, unknown> = {
-	[PVPOKE_MOVES_URL]: read('gamemaster/moves.json'),
-	[POKEMON_CONFIG.SOURCE_URL]: read('gamemaster/pokemon.json'),
+// dex-server's parser downloads PvPoke's data files; here each one comes from the checkout instead, whichever it asks for (one that
+// doesn't exist throws, like the download would).
+const DATA_URL = `${PVPOKE_SRC_URL}/data/`;
+const fetchJson = async (url: string): Promise<unknown> => {
+	if (!url.startsWith(DATA_URL)) throw new Error(`Not one of PvPoke's data files: ${url}`);
+	return read(url.slice(DATA_URL.length));
 };
-for (const l of ['great', 'ultra', 'master'] as const) {
-	files[metaGroupUrl(l)] = read(`groups/${l}.json`);
-}
-const fetcher = { fetchJson: async (u: string) => files[u], fetchText: async () => '', getSkippedFetches: () => [], announceExpectedFetches() {} };
+const fetcher = { fetchJson, fetchText: async () => '', getSkippedFetches: () => [], announceExpectedFetches() {} };
 
 const rankings: Record<string, Array<{ speciesId: string; moveset: Array<string>; score: number; scores: Array<number> }>> = {
 	great: read('rankings/all/overall/rankings-1500.json'),

@@ -91,7 +91,7 @@ export interface TeamBuilderData {
 	excludedThreats: Array<string>;
 	meta: Record<string, Array<string>>;
 	/**
-	 * How common each Pokémon is as an opponent, by league: PvPoke's own weights, only for those that count for more than one (absent in
+	 * How common each Pokémon is as an opponent, by league: PvPoke's own weights, only for those that don't count for one (absent in
 	 * data from before dex-server shipped them, and for a cup PvPoke has none for).
 	 */
 	weights?: Record<string, Record<string, number>>;

@@ -62,6 +62,11 @@ describe('the counters of a Pokémon', () => {
 		expect(matchupsOf('melmetal', { [beaten]: 40 }).wins.map((m) => m.opponent)).toContain(beaten);
 	});
 
+	it('leave out the opponents that count for nothing', () => {
+		const [first] = matchupsOf('melmetal', {}).wins;
+		expect(matchupsOf('melmetal', { [first.opponent]: 0 }).wins.map((m) => m.opponent)).not.toContain(first.opponent);
+	});
+
 	it('are nobody for one the league doesn’t rank', () => {
 		expect(matchupsOf('missingno')).toEqual({ wins: [], losses: [] });
 	});

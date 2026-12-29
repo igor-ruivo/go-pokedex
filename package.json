@@ -18,6 +18,7 @@
 		"i18n:check": "node scripts/check-i18n-parity.mjs",
 		"team-ranking": "tsx scripts/team-ranking/build.mts",
 		"pvp-sim:parity": "node scripts/pvp-sim-parity/run.cjs",
+		"pvp-sim:upstream": "tsx scripts/pvp-sim-parity/upstream.mts",
 		"deploy": "pnpm run build && node scripts/deploy.mjs",
 		"ship": "node scripts/ship.mjs",
 		"deploy:snapshots": "pnpm run build && pnpm run prerender && node scripts/deploy.mjs",

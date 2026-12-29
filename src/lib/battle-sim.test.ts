@@ -124,6 +124,8 @@ describe('two with the same Attack', () => {
 describe('recordBattle', () => {
 	it('is the same battle as the unrecorded one, under every number of shields', () => {
 		for (const pair of pairs) {
+			// with the same Attack it isn't, on purpose (see above)
+			if (matchupReport(ctx, pair).priority === null) continue;
 			const matrix = shieldMatrix(ctx, pair);
 			for (const first of SHIELD_COUNTS) {
 				for (const second of SHIELD_COUNTS) {

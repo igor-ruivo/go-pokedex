@@ -6,5 +6,5 @@
 		"moduleResolution": "Bundler",
 		"types": ["node", "vite/client"]
 	},
-	"include": ["scripts/team-ranking/**/*.mts"]
+	"include": ["scripts/team-ranking/**/*.mts", "scripts/pvp-sim-parity/upstream.mts"]
 }
