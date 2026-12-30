@@ -119,12 +119,13 @@
 			(function () {
 				var root = document.documentElement;
 				root.setAttribute('data-booting', '');
-				// The logo is there at once when there is something to wait for. With everything on the device already (a reload, or all of it
-				// loaded a short while ago: src/utils/startup-logo.ts) the page is about to be, and it would only flash by.
+				// The logo is there at once when there is something to wait for. With everything on the device already (this tab had the site
+				// open, or all of it was loaded a short while ago: src/utils/startup-logo.ts) the page is about to be, and it would only flash by.
 				var here = false;
 				try {
 					here =
 						performance.getEntriesByType('navigation')[0].type === 'reload' ||
+						sessionStorage.getItem('last-place') !== null ||
 						Date.now() < Number(localStorage.getItem('loaded-until'));
 				} catch (e) {}
 				root.style.setProperty('--logo-after', (here ? Math.max(0, 1000 - performance.now()) : 0) + 'ms');

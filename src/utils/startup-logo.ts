@@ -1,4 +1,5 @@
 import { dexSnapshotGoodUntil } from './dex-snapshot';
+import { wasHereBefore } from './last-place';
 
 let held = 0;
 
@@ -29,13 +30,12 @@ export const rememberLoaded = () => {
 };
 
 /**
- * Whether the page has nothing to wait for: it is reloaded, or all of it was loaded a short while ago. index.html goes by the same, to
+ * Whether the page has nothing to wait for: this tab had it open already, or all of it was loaded a short while ago. index.html goes by the same, to
  * decide when the logo appears; the pages saved before it did (scripts/prerender.mjs) don't, so it is worked out here again.
  */
 export const isAllHere = (): boolean => {
 	try {
-		const [visit] = performance.getEntriesByType('navigation') as Array<PerformanceNavigationTiming | undefined>;
-		return visit?.type === 'reload' || Date.now() < Number(localStorage.getItem(LOADED_UNTIL));
+		return wasHereBefore() || Date.now() < Number(localStorage.getItem(LOADED_UNTIL));
 	} catch {
 		return false;
 	}

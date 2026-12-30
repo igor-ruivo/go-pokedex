@@ -402,11 +402,13 @@ const applyMeta = (page, { url, title, description, image, jsonLd }) =>
 /** Takes the render's own theme out of the markup (the <html> one and the app root's), so the page is not dark for a light visitor until its scripts run. */
 const withoutTheme = (html) =>
 	html
-		.replace(/(<html\b[^>]*?)\sdata-booting=""/, '$1')
+		.replace(/(<html\b[^>]*?)\sdata-booting="[^"]*"/, '$1')
 		// the typefaces' stylesheet, loaded by now: back to how index.html has it, or it would hold back the page's first paint
 		.replace(/(<link\b[^>]*fonts\.googleapis\.com\/css2[^>]*\smedia=)"all"/, '$1"print"')
 		// the chunks of this build are hashed and change with every deploy; the saved page only needs the (stable) entry
 		.replace(/<link\b[^>]*\brel="modulepreload"[^>]*>\s*/g, '')
+		// their stylesheets too: they would hold back the first paint, and bring this build's styles into every later one
+		.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\/assets\/(?!app\.css")[^"]*"[^>]*>\s*/g, '')
 		.replace(/(<html\b[^>]*?)\sdata-theme="[^"]*"/, '$1')
 		.replace(/(<html\b[^>]*?)\sstyle="color-scheme:[^"]*"/, '$1')
 		.replace(/(<div class="rvmp"[^>]*?)\sdata-theme="[^"]*"/, '$1');

@@ -13,7 +13,8 @@ const fontsLoading = () => {
 		'link[rel="stylesheet"][href*="fonts.googleapis.com"]'
 	);
 	if (!sheet || sheet.failed) return false;
-	if (sheet.media !== 'all') return true;
+	// (the pages saved with an older index.html have a plain link, which has done its work before the app starts)
+	if (sheet.media === 'print') return true;
 	// a browser asks for a typeface when it lays out text in it, so that has to have happened
 	document.body.getBoundingClientRect();
 	return document.fonts.status === 'loading';

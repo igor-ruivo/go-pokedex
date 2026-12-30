@@ -41,6 +41,13 @@ html[data-booting] body::before {
 	}
 }
 
+/* The markup a page was saved with (scripts/prerender.mjs) makes way for the app's own. Until then it takes no room either: a browser that
+   reloads a page puts it back to where it was, and in thousands of invisible pixels that ended up at the bottom of the real one. The app
+   itself (`app`: index.tsx) does take its room while it is hidden, since it measures things and asks for its typefaces. */
+html[data-booting=''] #root {
+	display: none;
+}
+
 /* What the top of the screen keeps for itself (the clock, the camera): everything that reaches it starts this far down. */
 :root {
 	--safe-top: env(safe-area-inset-top, 0px);
