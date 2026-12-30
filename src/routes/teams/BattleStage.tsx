@@ -20,14 +20,23 @@ import { firstForm, formsOf, preyOf, PREYS } from '../../lib/battle-stage/forms'
 import { LAYOUT, matesOf, moveX, nextBox } from '../../lib/battle-stage/hud';
 import { drawStage, spriteSize } from '../../lib/battle-stage/scene';
 import { buildScript, lengthOf, momentOf, type StageScript, TURN_MS, turnAt } from '../../lib/battle-stage/script';
-import { paintPark, STAGE_W } from '../../lib/battle-stage/stadium';
+import { STAGE_W } from '../../lib/battle-stage/stadium';
 import type { Screen, Side, Sprite, Stage, StagePokemon, StageText, View } from '../../lib/battle-stage/stage';
 import { cleanName } from '../../lib/format';
 import type { BattleLog } from '../../lib/pvp-sim/battle';
 import { getEffectiveness } from '../../lib/pvp-sim/damage';
 import { ConfigKeys, readPersistentValue, writePersistentValue } from '../../utils/persistent-configs-handler';
-import { loadBack, loadImage, loadPokemon, loadStageArt, makeSprite, silhouette } from './battle-art';
-import { type Fighter, type Lineups, Outcome, plainName, PlayIcon } from './battle-parts';
+import {
+	inTurn,
+	loadBack,
+	loadPokemon,
+	loadStageArt,
+	loadTypeIcon,
+	makeSprite,
+	parksFor,
+	typeIcon,
+} from './battle-art';
+import { BattleWait, type Fighter, type Lineups, Outcome, plainName, PlayIcon } from './battle-parts';
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleReport, HiddenReport } from './BattleReport';
 import { PhoneFrame } from './PhoneFrame';
@@ -51,6 +60,9 @@ const AutoSwitch = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => 
 		</button>
 	);
 };
+
+/** The Pokémon of the battle on the page, as they are drawn; whoever stays for the next one doesn't have to be painted again. */
+const sprites = new Map<string, Sprite>();
 
 const calmPlease = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -363,6 +375,7 @@ export const BattleStage = ({
 	battle,
 	secret = false,
 	unannounced = false,
+	pending = false,
 	newDuel,
 	onPlayed,
 	onNext,
@@ -385,6 +398,8 @@ export const BattleStage = ({
 	 * not written over the phone. Unlike `secret` it stays so in a rematch, when they have met the opponent.
 	 */
 	unannounced?: boolean;
+	/** It is still being simulated: `battle` is only how it starts. The player can fight it already. */
+	pending?: boolean;
 	/** The same battle, for the player to fight as the first side. */
 	newDuel: () => Duel;
 	onPlayed?: (winner: Winner) => void;
@@ -407,7 +422,17 @@ export const BattleStage = ({
 	facts?: ReactNode;
 }) => {
 	const { t, i18n } = useTranslation(['battle', 'teams', 'pokemonDetail']);
-	const simulated = useMemo<Show>(() => ({ ...battle, script: buildScript(battle.log), played: false }), [battle]);
+	const { log: battleLog, winner: battleWinner, result: battleResult } = battle;
+	const simulated = useMemo<Show>(
+		() => ({
+			log: battleLog,
+			winner: battleWinner,
+			result: battleResult,
+			script: buildScript(battleLog),
+			played: false,
+		}),
+		[battleLog, battleWinner, battleResult]
+	);
 	const [played, setPlayed] = useState<Played>();
 	/** Whether the battle looked at is the one the player fought, rather than the simulated one. */
 	const [own, setOwn] = useState(false);
@@ -426,7 +451,6 @@ export const BattleStage = ({
 	const viewRef = useRef<Painter | undefined>(undefined);
 	/** How high the stage is, for as wide as it is: the buttons of the player go by it. */
 	const [tall, setTall] = useState(852);
-	const spritesRef = useRef(new Map<string, Sprite>());
 	/** The pictures are in (or are not coming): until then the clock waits. */
 	const readyRef = useRef(false);
 	const visibleRef = useRef(true);
@@ -586,7 +610,6 @@ export const BattleStage = ({
 		canvas.height = Math.round(height * scale);
 		setTall(height);
 
-		const sprites = spritesRef.current;
 		const keyOf = (formId: string, view: View) => `${view}|${Math.round(spriteSize(height, view) * scale)}|${formId}`;
 		const asked = new Map<string, Promise<void>>();
 		/** A form the app has no Pokémon for (a busted Mimikyu) is the one it belongs to, with a picture of its own. */
@@ -602,8 +625,12 @@ export const BattleStage = ({
 				first === formId ? undefined : bringSprite(first, view, side, slot),
 			]);
 			const px = Math.round(spriteSize(height, view) * scale);
-			if (image)
+			if (!image) return;
+			await inTurn(() => {
+				// the page may have gone on to another battle
+				if (!viewRef.current || sprites.has(key)) return;
 				sprites.set(key, makeSprite(image, px, back, first === formId ? undefined : sprites.get(keyOf(first, view))));
+			});
 		};
 		const bringSprite = (formId: string, view: View, side: Side, slot: number): Promise<void> => {
 			const key = keyOf(formId, view);
@@ -612,7 +639,6 @@ export const BattleStage = ({
 			if (!coming) asked.set(key, (coming = makeOne(formId, view, side, slot)));
 			return coming;
 		};
-		const icons = new Map<string, HTMLCanvasElement>();
 
 		const lineUp = (fighter: Fighter): StagePokemon => ({
 			name: plainName(fighter),
@@ -621,10 +647,6 @@ export const BattleStage = ({
 			shadow: fighter.pokemon.isShadow,
 			charged: fighter.charged,
 		});
-		const backgrounds = (art: Parameters<typeof paintPark>[3]) => ({
-			field: paintPark(height, scale, 'field', art),
-			close: paintPark(height, scale, 'close', art),
-		});
 		const view: Painter = {
 			ctx,
 			scale,
@@ -632,7 +654,7 @@ export const BattleStage = ({
 				height,
 				inset: (Number.parseFloat(css.scrollMarginTop) || 0) * (STAGE_W / canvas.clientWidth),
 				// a stage that is only resized keeps its pictures: no blink of an empty park
-				backgrounds: viewRef.current?.screen.backgrounds ?? backgrounds({}),
+				backgrounds: viewRef.current?.screen.backgrounds ?? parksFor(height, scale),
 			},
 			stage: {
 				...shown,
@@ -653,7 +675,7 @@ export const BattleStage = ({
 					if (!sprite) void bringSprite(formId, kind, side, slot);
 					return sprite ?? sprites.get(keyOf(firstForm(teams[side][slot].pokemon.speciesId), kind));
 				},
-				typeIcon: (type, tone) => icons.get(`${tone}|${type.toLowerCase()}`),
+				typeIcon: (type, tone) => typeIcon(type.toLowerCase(), tone),
 				art: viewRef.current?.stage.art ?? {},
 				text: { ...texts, turned, using, used, stat, percent, result: shown.result },
 				font: css.fontFamily,
@@ -668,8 +690,10 @@ export const BattleStage = ({
 			document.fonts.load(`${weight} 20px ${css.fontFamily}`).catch(() => undefined)
 		);
 		const types = new Set<string>();
+		const forms = new Set<string>();
 		for (const side of [0, 1] as const) {
 			const bring = (formId: string, slot: number) => {
+				forms.add(formId);
 				const kinds: Array<View> = side === 0 ? ['back', 'close', 'card'] : ['front', 'close'];
 				for (const kind of kinds) jobs.push(bringSprite(formId, kind, side, slot));
 				for (const type of view.stage.typesOf(formId, side, slot)) types.add(type);
@@ -677,24 +701,24 @@ export const BattleStage = ({
 			teams[side].forEach(({ pokemon, charged }, slot) => {
 				for (const formId of formsOf(pokemon.speciesId)) bring(formId, slot);
 				if (pokemon.speciesId === 'cramorant') {
-					for (const prey of PREYS) jobs.push(bringSprite(prey, 'thrown', side, slot));
+					for (const prey of PREYS) {
+						forms.add(prey);
+						jobs.push(bringSprite(prey, 'thrown', side, slot));
+					}
 				}
 				for (const move of charged) types.add(move.type.toLowerCase());
 			});
 			for (const { after } of [{ after: shown.log.start }, ...shown.log.entries])
 				bring(after[side].formId, after[side].slot);
 		}
-		const bringIcon = async (type: string) => {
-			const image = await loadImage(`/images/types/${type}.png`);
-			if (!image) return;
-			icons.set(`white|${type}`, silhouette(image, '#ffffff'));
-			icons.set(`dark|${type}`, silhouette(image, '#141a30'));
-		};
-		for (const type of types) jobs.push(bringIcon(type));
+		// those of the battle before
+		for (const key of sprites.keys()) if (!forms.has(key.slice(key.lastIndexOf('|') + 1))) sprites.delete(key);
+		for (const type of types) jobs.push(loadTypeIcon(type));
 		const dress = async () => {
-			const { park, clouds, ...art } = await loadStageArt(teams[1][0].name);
-			view.stage.art = art;
-			view.screen.backgrounds = backgrounds({ park, clouds });
+			view.stage.art = await loadStageArt(teams[1][0].name);
+			const parks = parksFor(height, scale);
+			for (const camera of ['field', 'close'] as const) await inTurn(() => parks[camera]);
+			view.screen.backgrounds = parks;
 		};
 		jobs.push(dress());
 		await Promise.race([Promise.all(jobs), new Promise((resolve) => window.setTimeout(resolve, 5000))]);
@@ -719,11 +743,7 @@ export const BattleStage = ({
 	}, [fit, draw]);
 
 	// another language: the same battle, painted again
-	const paintKey = [
-		battle.result,
-		...Object.values(texts),
-		...teams.flat().flatMap((f) => f.charged.map((m) => m.name)),
-	].join('|');
+	const paintKey = [...Object.values(texts), ...teams.flat().flatMap((f) => f.charged.map((m) => m.name))].join('|');
 	useEffect(() => {
 		if (viewRef.current) void fit();
 	}, [paintKey, fit]);
@@ -842,7 +862,7 @@ export const BattleStage = ({
 	const inLobby = resting === 'before' && !duel;
 	const names = teams.map((team) => team.map((f) => f.name).join(', '));
 	const fight = () => start({ duel: newDuel() });
-	const simulate = secret ? undefined : () => start({});
+	const simulate = secret || pending ? undefined : () => start({});
 	/** The phone shows the battle the report is about: they go through it together. */
 	const together = !inLobby && !duel;
 	/** Marks a moment, and the phone shows it. Without the mark, the phone goes back to where it only left for that. */
@@ -887,8 +907,19 @@ export const BattleStage = ({
 			draw();
 		},
 	});
+	// the next battle's takes as much room until it is there, so that nothing on the page moves
+	useEffect(() => {
+		if (!reportSlot) return;
+		const sizes = new ResizeObserver(() => {
+			if (reportSlot.offsetHeight > 0) reportSlot.style.setProperty('--held', `${reportSlot.offsetHeight}px`);
+		});
+		sizes.observe(reportSlot);
+		return () => sizes.disconnect();
+	}, [reportSlot]);
 	const report = secret ? (
 		onReveal && <HiddenReport sides={lobby.sides} onReveal={onReveal} onPlay={fight} />
+	) : pending ? (
+		<BattleWait />
 	) : (
 		<BattleReport
 			log={shown.log}
@@ -936,7 +967,7 @@ export const BattleStage = ({
 		<>
 			<div ref={stageRef} className='r-bt-stage'>
 				<div>
-					{!unannounced && <Outcome {...battle} />}
+					{!unannounced && <Outcome {...battle} pending={pending} />}
 					<PhoneFrame lobby={inLobby} live={live} frameRef={frameRef}>
 						<canvas
 							ref={canvasRef}
@@ -945,7 +976,7 @@ export const BattleStage = ({
 							aria-hidden={inLobby || undefined}
 						/>
 						{inLobby ? (
-							<BattleLobby {...lobby} options={autoSwitch} onFight={fight} onWatch={simulate} />
+							<BattleLobby {...lobby} options={autoSwitch} onFight={fight} onWatch={simulate} pending={pending} />
 						) : duel && playing ? (
 							<DuelPad duel={duel} ask={ask} team={teams[0]} height={tall} onPause={pause} />
 						) : resting || duel ? (

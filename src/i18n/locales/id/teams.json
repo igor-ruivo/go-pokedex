@@ -281,7 +281,7 @@
 			"summary": "Apa arti angka-angka ini?",
 			"teamScore": "Penilaian keseluruhan, 0–100, makin tinggi makin baik. Campuran berbobot dari enam bagian: cakupan ancaman {{threat}}%, tipe bertahan {{defense}}%, tipe menyerang {{offense}}%, ketahanan {{bulk}}%, keamanan {{safety}}% dan konsistensi {{consistency}}%.",
 			"threat": "Ukuran PvPoke tentang seberapa rentan tim terhadap enam counter paling berbahaya di liga, dari pertarungan simulasi dengan 0 dan 1 perisai. Makin rendah makin baik.",
-			"order": "Panah menunjukkan urutan bermain: lead, lalu switch yang aman, lalu closer. Kami memilih urutan dengan jumlah skor peran tertinggi."
+			"order": "Dari kiri ke kanan, urutan bermain: lead, lalu switch yang aman, lalu closer. Kami memilih urutan dengan jumlah skor peran tertinggi."
 		}
 	},
 	"collection": {

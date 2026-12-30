@@ -1778,7 +1778,7 @@
 .rvmp .r-spinner {
 	width: 88px;
 	height: 52px;
-	background: url('/images/brand/loading.svg') center / contain no-repeat;
+	background: url('./assets/loading.svg') center / contain no-repeat;
 	margin-bottom: var(--s3);
 }
 /* smaller variant for an inline placeholder standing in for a single chip
@@ -3001,6 +3001,10 @@
 .rvmp .r-searchlist > * {
 	position: relative;
 	z-index: 1;
+}
+/* its sort menu opens over the names of the columns */
+.rvmp .r-searchlist > .r-listbar {
+	z-index: 2;
 }
 /* a league picker carried along above the search box: spaced from the top of the screen exactly like the Rankings header
    (its header's padding plus the row's own top margin), and over the rows below for its popovers */
@@ -7662,17 +7666,49 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 	}
 }
 
+/* The top edge on iOS. Since iOS 26 the system blurs whatever is there, unless WebKit finds something fixed and as wide as the screen, in
+   one colour and without a `backdrop-filter`: then the status bar just takes that colour. So the bar is solid there, and `.r-status-edge`
+   (Shell.tsx) keeps the edge its own when a menu or a battle covers the bar: it says the colour (`--status-bar`) and paints none of it.
+   More than 10px tall, or WebKit looks at the pixels instead of the colour. */
+.rvmp .r-status-edge {
+	display: none;
+}
+.rvmp[data-platform='ios'] {
+	--status-bar: var(--bg);
+}
+.rvmp[data-platform='ios'][data-dim] {
+	--status-bar: var(--scrim-bg);
+}
+.rvmp[data-platform='ios'] .r-status-edge {
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: 2147483647;
+	display: block;
+	height: 11px;
+	background-color: var(--status-bar);
+	-webkit-background-clip: text;
+	background-clip: text;
+	pointer-events: none;
+}
+.rvmp[data-platform='ios'] .r-appbar {
+	background: var(--bg);
+	backdrop-filter: none;
+}
+@media (max-width: 599px) {
+	/* the menu is as wide as a phone */
+	.rvmp[data-platform='ios']:has(.r-menu:not([data-closing])) {
+		--status-bar: var(--bg-elev);
+	}
+}
+
 /* ...and on a phone, by kind (see the bottom bar's note on `data-platform`) */
 @media (max-width: 599px) {
-	/* iOS — the Human Interface Guidelines' navigation bar and search field: a 44pt bar that is translucent and blurred with a hairline under
-	   it, borderless 44pt buttons, and a 36pt search field with 10pt corners filled with a quiet grey (no outline), its text at 17pt. */
+	/* iOS — the Human Interface Guidelines' navigation bar and search field: a 44pt bar with a hairline under it, borderless 44pt
+	   buttons, and a 36pt search field with 10pt corners filled with a quiet grey (no outline), its text at 17pt. */
 	.rvmp[data-platform='ios'] .r-appbar {
 		gap: 8px;
 		min-height: 44px;
-		padding: calc(4px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px
-			max(16px, env(safe-area-inset-left));
-		background: color-mix(in srgb, var(--bg) 80%, transparent);
-		backdrop-filter: blur(24px) saturate(1.8);
+		padding: calc(4px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
 		border-bottom: 0.5px solid var(--border-strong);
 	}
 	.rvmp[data-platform='ios'] .r-search {
@@ -7699,8 +7735,7 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 	.rvmp[data-platform='android'] .r-appbar {
 		gap: 8px;
 		min-height: 64px;
-		padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
-			max(12px, env(safe-area-inset-left));
+		padding: calc(8px + var(--safe-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
 		background: var(--surface);
 		backdrop-filter: none;
 		border-bottom: 0;
@@ -7734,7 +7769,7 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
    The page now extends under the status bar, the notch and the home indicator (`viewport-fit=cover`), so what has to stay clear of them
    does: the top bar (its top), the page's sides in landscape, the menu. The bottom bars already kept clear of the home indicator. */
 .rvmp .r-appbar {
-	padding-top: calc(var(--s3) + env(safe-area-inset-top));
+	padding-top: calc(var(--s3) + var(--safe-top));
 	padding-left: max(var(--s4), calc((100% - min(1024px, 90%)) / 2), env(safe-area-inset-left));
 	padding-right: max(var(--s4), calc((100% - min(1024px, 90%)) / 2), env(safe-area-inset-right));
 }
@@ -7743,7 +7778,7 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 	padding-right: max(var(--s4), env(safe-area-inset-right));
 }
 .rvmp .r-menu-panel .r-menu-head {
-	padding-top: calc(var(--s3) + env(safe-area-inset-top));
+	padding-top: calc(var(--s3) + var(--safe-top));
 }
 .rvmp .r-menu-panel {
 	padding-right: env(safe-area-inset-right);

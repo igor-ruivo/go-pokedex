@@ -20,6 +20,7 @@ import { RelevanceSetsProvider } from './contexts/relevance-context';
 import { SeenEventsProvider } from './contexts/seen-events-context';
 import { ThemeProvider } from './contexts/theme-context';
 import { VisibleLeaguesProvider } from './contexts/visible-leagues-context';
+import { useStartupLogo } from './hooks/useStartupLogo';
 import About from './routes/About';
 import Calendar from './routes/Calendar';
 import Home from './routes/Home';
@@ -31,16 +32,18 @@ import PokemonDetail from './routes/PokemonDetail';
 import Rankings from './routes/Rankings';
 import Types from './routes/Types';
 import { queryClient } from './utils/query-client';
+import { holdLogoFor } from './utils/startup-logo';
 
 // The Teams view carries its own battle-simulator glue and a lot of chart code; nothing else
 // needs it, so it loads on first visit instead of weighing down every page.
-const Teams = lazy(() => import('./routes/Teams'));
+const Teams = lazy(() => holdLogoFor(import('./routes/Teams')));
 
 // Server state (the dex-server JSON feeds) lives in TanStack Query — see src/queries/.
 // Only genuine client state keeps a Context provider here. Everything is scoped
 // under the `.rvmp` root class (see Shell) — one self-contained stylesheet.
 const App = () => {
 	const { t } = useTranslation(['common']);
+	useStartupLogo();
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ThemeProvider>

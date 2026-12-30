@@ -10,7 +10,9 @@ import { type Fighter, PlayIcon, ShieldIcon } from './battle-parts';
 
 interface LobbySide {
 	title: string;
-	/** Its Pokémon, the one that starts first; nothing for one the player only gets to see in the battle. */
+	/** What else there is to say about them. */
+	note?: string | undefined;
+	/** Its Pokémon, the one that starts first; nothing for one of theirs still to be picked, or an opponent they only get to see in the battle. */
 	fighters: ReadonlyArray<Fighter | undefined>;
 	shields: number;
 	onPick: (slot: number) => void;
@@ -34,6 +36,7 @@ export const BattleLobby = ({
 	options,
 	onFight,
 	onWatch,
+	pending = false,
 }: Lobby & {
 	/** What keeps them from battling. */
 	problems?: ReadonlyArray<string>;
@@ -42,12 +45,14 @@ export const BattleLobby = ({
 	onFight?: () => void;
 	/** Not for an opponent the player doesn't know yet. */
 	onWatch?: (() => void) | undefined;
+	/** There will be a simulation to watch in a moment. */
+	pending?: boolean;
 }) => {
 	const { t } = useTranslation(['battle', 'teams']);
 	const icon = homeLeagueIcon(league);
 
 	const half = (side: 0 | 1) => {
-		const { title, fighters, shields, onPick } = sides[side];
+		const { title, note, fighters, shields, onPick } = sides[side];
 		return (
 			<div className='r-bt-lobby-team' data-size={fighters.length}>
 				<p>
@@ -83,13 +88,20 @@ export const BattleLobby = ({
 									</>
 								) : (
 									<span className='r-bt-lobby-art' data-unknown=''>
-										?
+										{side === 1 ? (
+											'?'
+										) : (
+											<svg viewBox='0 0 24 24' aria-hidden='true'>
+												<path d='M12 5v14M5 12h14' />
+											</svg>
+										)}
 									</span>
 								)}
 							</button>
 						</li>
 					))}
 				</ul>
+				{note && <p className='r-bt-lobby-note'>{note}</p>}
 			</div>
 		);
 	};
@@ -114,8 +126,14 @@ export const BattleLobby = ({
 					<path data-side={1} d='M0 45 100 9V13L0 49Z' />
 					<path data-side={0} d='M0 49 100 13V17L0 53Z' />
 				</svg>
-				{onWatch ? (
-					<button type='button' className='r-tm-btn' aria-label={t('battle:duel.watch')} onClick={onWatch}>
+				{pending || onWatch ? (
+					<button
+						type='button'
+						className='r-tm-btn'
+						aria-label={t('battle:duel.watch')}
+						disabled={pending}
+						onClick={onWatch}
+					>
 						<PlayIcon playing={false} />
 						{t('battle:duel.simulated')}
 					</button>
@@ -134,7 +152,7 @@ export const BattleLobby = ({
 						<p key={problem}>{problem}</p>
 					))}
 					{options}
-					{onWatch && onFight && (
+					{(pending || onWatch) && onFight && (
 						<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={onFight}>
 							{t('battle:duel.play')}
 						</button>

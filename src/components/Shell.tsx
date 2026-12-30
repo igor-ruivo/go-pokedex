@@ -16,11 +16,11 @@ import { AppMenu } from './AppMenu';
 import { BrandMark } from './BrandMark';
 import { Footer } from './Footer';
 import { InstallPrompt } from './InstallPrompt';
-import { TeamBuilderIcon } from './NavIcons';
+import { BattleIcon } from './NavIcons';
 import { SearchBox } from './SearchBox';
 
 const Shell = () => {
-	const { t } = useTranslation(['common', 'pokemonDetail']);
+	const { t } = useTranslation(['common', 'pokemonDetail', 'teams', 'battle']);
 	const { currentGameLanguage: gl, currentLanguage } = useLanguage();
 	// the page says which language it is in (screen readers pronounce by it, translators and spell-checkers read it)
 	useEffect(() => {
@@ -51,8 +51,9 @@ const Shell = () => {
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
-		observer.observe(appbar);
-		observer.observe(nav);
+		// with their padding: the room for the notch and the home indicator is in it
+		observer.observe(appbar, { box: 'border-box' });
+		observer.observe(nav, { box: 'border-box' });
 		// What can change the bar's size without the observer noticing in time on a phone: the web fonts landing, the page finishing
 		// loading, the visual viewport changing (browser bars, zoom) and the frame after the first paint. A stale value here leaves
 		// the sticky list headers (.r-searchlist, .r-rank-head) tucked under the app bar.
@@ -85,6 +86,8 @@ const Shell = () => {
 
 	return (
 		<div className='rvmp' data-theme={dataTheme} data-platform={platform} ref={rootRef}>
+			{/* the colour iOS gives its status bar (see components.css) */}
+			<div className='r-status-edge' aria-hidden='true' />
 			<header className='r-appbar' ref={appbarRef}>
 				<Link to={R.home} className='r-logo' aria-label={t('common:app.homeAriaLabel')}>
 					<BrandMark className='r-logo-mark' />
@@ -120,7 +123,13 @@ const Shell = () => {
 							}
 						>
 							<span className='r-bn-icon r-ico-disc' aria-hidden>
-								{n.to === R.teams ? <TeamBuilderIcon /> : n.icon.startsWith('/') ? <img src={n.icon} alt='' /> : n.icon}
+								{n.to === R.teamsBattle ? (
+									<BattleIcon />
+								) : n.icon.startsWith('/') ? (
+									<img src={n.icon} alt='' />
+								) : (
+									n.icon
+								)}
 								{n.to === R.calendar() && unseenEvents > 0 && (
 									<span className='r-bn-badge' aria-hidden='true'>
 										{unseenEvents > 9 ? '9+' : unseenEvents}

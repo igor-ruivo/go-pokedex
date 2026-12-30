@@ -110,6 +110,9 @@ export const dexSnapshotId = (): string | undefined => (current ? `${current.dex
 /** When the data of the page's snapshot was last refreshed (its dex-server commit); `undefined` when there is no snapshot. */
 export const dexSnapshotUpdatedAt = (): number | undefined => current?.updatedAt;
 
+/** Until when the page's snapshot is used without looking for a newer one; `undefined` when there is no snapshot. */
+export const dexSnapshotGoodUntil = (): number | undefined => current && current.checkedAt + RECHECK_AFTER_MS;
+
 /** `url` as it must be fetched: a dex-server file (or the team ranking) from the page's snapshot, anything else untouched. */
 export const pinToSnapshot = (url: string): string => {
 	if (!current) return url;

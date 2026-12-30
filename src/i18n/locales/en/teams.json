@@ -281,7 +281,7 @@
 			"summary": "What do these numbers mean?",
 			"teamScore": "The overall rating, 0–100, higher is better. A weighted blend of six parts: threat cover {{threat}}%, defensive typing {{defense}}%, offensive typing {{offense}}%, bulk {{bulk}}%, safety {{safety}}% and consistency {{consistency}}%.",
 			"threat": "PvPoke's measure of how vulnerable the team is to the league's six most dangerous counters, from simulated battles with 0 and 1 shields. Lower is better.",
-			"order": "The arrows show the order to play them: lead, then the safe switch, then the closer. We pick the order that adds up to the highest role scores."
+			"order": "From left to right, the order to play them: lead, then the safe switch, then the closer. We pick the order that adds up to the highest role scores."
 		}
 	},
 	"collection": {

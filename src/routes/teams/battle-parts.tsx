@@ -62,12 +62,40 @@ export const Score = ({ rating }: { rating: number }) => (
 	</b>
 );
 
+/** The app's loading mark: a battle is being simulated. */
+const Simulating = () => {
+	const { t } = useTranslation('teams');
+	return <span className='r-spinner r-bt-simulating' role='status' aria-label={t('teams:threat.simulating')} />;
+};
+/** Stands where a battle will be told. */
+export const BattleWait = () => (
+	<div className='r-tm-panel r-bt-wait'>
+		<Simulating />
+	</div>
+);
+
 /** How the simulation ends, in a line: who wins, between the scores of the two sides. */
-export const Outcome = ({ log, winner, result }: { log: BattleLog; winner: Winner; result: string }) => {
+export const Outcome = ({
+	log,
+	winner,
+	result,
+	pending = false,
+}: {
+	log: BattleLog;
+	winner: Winner;
+	result: string;
+	/** Nobody knows yet: the rest is only there to take as much room as it will. */
+	pending?: boolean;
+}) => {
 	const { t } = useTranslation(['battle', 'teams']);
 	const scores = useMemo(() => ratingsOf(log), [log]);
 	return (
-		<div className='r-bt-outcome' title={`${t('teams:score.heading')}: ${t('battle:ratingHint')}`}>
+		<div
+			className='r-bt-outcome'
+			data-pending={pending ? '' : undefined}
+			title={pending ? undefined : `${t('teams:score.heading')}: ${t('battle:ratingHint')}`}
+		>
+			{pending && <Simulating />}
 			<Score rating={scores[0]} />
 			<p>
 				<small>{t('battle:duel.simulated')}</small>
@@ -133,6 +161,49 @@ export const HideIcon = () => (
 	<svg viewBox='0 0 24 24' aria-hidden='true'>
 		<path d='M4 4l16 16M9.6 5.5A9.4 9.4 0 0 1 12 5.2c4.8 0 8.2 3.9 9.4 6.8a12.6 12.6 0 0 1-2.7 3.8M6.4 7A12.4 12.4 0 0 0 2.6 12c1.2 2.9 4.6 6.8 9.4 6.8 1.7 0 3.2-.5 4.5-1.2M10.1 10.2a2.6 2.6 0 0 0 3.7 3.7' />
 	</svg>
+);
+
+/** An open eye. */
+export const ShowIcon = () => (
+	<svg viewBox='0 0 24 24' aria-hidden='true'>
+		<path d='M2.6 12c1.2-2.9 4.6-6.8 9.4-6.8s8.2 3.9 9.4 6.8c-1.2 2.9-4.6 6.8-9.4 6.8S3.8 14.9 2.6 12Z' />
+		<circle cx='12' cy='12' r='2.6' />
+	</svg>
+);
+
+/** Two arrows that cross: anyone at random. */
+export const ShuffleIcon = () => (
+	<svg viewBox='0 0 24 24' aria-hidden='true'>
+		<path d='M17.5 3.5 21 7l-3.5 3.5M17.5 13.5 21 17l-3.5 3.5M3 17h1.9a5 5 0 0 0 4.1-2.2l4-5.6A5 5 0 0 1 17.1 7H21M3 7h1.9a5 5 0 0 1 4.1 2.2l.4.6M12.6 14.2l.4.6a5 5 0 0 0 4.1 2.2H21' />
+	</svg>
+);
+
+/** Two arrows past each other: one side for the other. */
+export const SwapIcon = () => (
+	<svg viewBox='0 0 24 24' aria-hidden='true'>
+		<path d='M16.5 4 20 7.5 16.5 11M20 7.5H5M7.5 13 4 16.5 7.5 20M4 16.5h15' />
+	</svg>
+);
+
+/** What can be done with a side of the battle, as a picture: its name is there when it is pointed at. */
+export const ActionButton = ({
+	label,
+	onClick,
+	children,
+}: {
+	label: string;
+	onClick: () => void;
+	children: ReactNode;
+}) => (
+	<button
+		type='button'
+		className='r-tm-btn r-tm-btn--ghost r-bt-act'
+		aria-label={label}
+		title={label}
+		onClick={onClick}
+	>
+		{children}
+	</button>
 );
 
 /** The Pokémon of one side of the battle, in the team builder's own cards. */
@@ -223,10 +294,19 @@ export const CopyLink = ({ search }: { search: () => URLSearchParams }) => {
 		setCopied(true);
 		window.setTimeout(() => setCopied(false), 1800);
 	};
+	const label = copied ? t('teams:builder.copied') : t('teams:builder.copyLink');
 	return (
-		<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={() => void copy()}>
-			{copied ? t('teams:builder.copied') : t('teams:builder.copyLink')}
-		</button>
+		<ActionButton label={label} onClick={() => void copy()}>
+			<svg viewBox='0 0 24 24' aria-hidden='true'>
+				<path
+					d={
+						copied
+							? 'm5 12.5 4.5 4.5L19 7.5'
+							: 'M10 14a4.2 4.2 0 0 0 6 0l3.2-3.2a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.2 3.2a4.2 4.2 0 0 0 6 6L12 18'
+					}
+				/>
+			</svg>
+		</ActionButton>
 	);
 };
 
@@ -301,7 +381,8 @@ export const OutcomeGrid = ({
 	titles?: readonly [ReactNode, ReactNode];
 	/** Of the rows and of the columns. */
 	heads: readonly [ReadonlyArray<ReactNode>, ReadonlyArray<ReactNode>];
-	outcomes: ReadonlyArray<ReadonlyArray<BattleOutcome>>;
+	/** Not there yet while they are being fought. */
+	outcomes: ReadonlyArray<ReadonlyArray<BattleOutcome>> | undefined;
 	fightersOf: (row: number, column: number) => readonly [Fighter, Fighter];
 	labelOf: (row: number, column: number) => string;
 	isPicked?: (row: number, column: number) => boolean;
@@ -332,12 +413,20 @@ export const OutcomeGrid = ({
 					</tr>
 				</thead>
 				<tbody>
-					{outcomes.map((of, row) => (
+					{heads[0].map((head, row) => (
 						<tr key={row}>
 							<th scope='row' data-side={0}>
-								{heads[0][row]}
+								{head}
 							</th>
-							{of.map(({ winner, hp, maxHp }, column) => {
+							{heads[1].map((_, column) => {
+								const outcome = outcomes?.[row][column];
+								if (!outcome)
+									return (
+										<td key={column}>
+											<button type='button' disabled aria-label={labelOf(row, column)} />
+										</td>
+									);
+								const { winner, hp, maxHp } = outcome;
 								const fighters = fightersOf(row, column);
 								const text =
 									winner === null

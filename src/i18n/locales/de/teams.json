@@ -281,7 +281,7 @@
 			"summary": "Was bedeuten diese Zahlen?",
 			"teamScore": "Die Gesamtbewertung, 0–100, höher ist besser. Eine gewichtete Mischung aus sechs Teilen: Bedrohungsabdeckung {{threat}} %, Verteidigungstypen {{defense}} %, Angriffstypen {{offense}} %, Robustheit {{bulk}} %, Sicherheit {{safety}} % und Konstanz {{consistency}} %.",
 			"threat": "PvPokes Maß dafür, wie verwundbar das Team gegen die sechs gefährlichsten Konter der Liga ist, aus simulierten Kämpfen mit 0 und 1 Schild. Niedriger ist besser.",
-			"order": "Die Pfeile zeigen die Reihenfolge: zuerst der Lead, dann der sichere Wechsel, dann der Closer. Wir wählen die Reihenfolge mit der höchsten Summe der Rollenwertungen."
+			"order": "Von links nach rechts in der Reihenfolge, in der sie kämpfen: zuerst der Lead, dann der sichere Wechsel, dann der Closer. Wir wählen die Reihenfolge mit der höchsten Summe der Rollenwertungen."
 		}
 	},
 	"collection": {

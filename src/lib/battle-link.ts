@@ -5,9 +5,11 @@ import {
 	decodeTeam,
 	defenseProfile,
 	encodeTeam,
+	isBuddy,
 	MAX_MOVES,
 	offenseProfile,
 	type RoleScores,
+	speciesFamilyKey,
 	TEAM_ROLES,
 	type TeamSlotDescriptor,
 } from './team-analysis';
@@ -117,6 +119,33 @@ const bestRanked = (data: FighterData) =>
 const fits = (team: OpenLineup, slot: TeamSlotDescriptor, data: FighterData) => {
 	const all = [...team.filter((s) => s !== undefined), slot];
 	return sanitizeTeam(all, data).length === all.length;
+};
+
+/**
+ * Puts a Pokémon in a place of a team, or in place of the one of its kind that is there already (a Shadow, its normal form and every Mega
+ * of it are one): the player's own build instead of another one. A second Mega has no place. If it is a Best Buddy, nobody else is.
+ */
+export const placeInLineup = (
+	team: OpenLineup,
+	place: number,
+	slot: TeamSlotDescriptor,
+	data: FighterData
+): { team: OpenLineup; place: number } | undefined => {
+	const familyOf = (id: string) => speciesFamilyKey(id, (x) => data.gamemaster[x]);
+	const twin = team.findIndex((other) => other && familyOf(other.speciesId) === familyOf(slot.speciesId));
+	const at = twin < 0 ? place : twin;
+	const isMega = (id: string) => !!data.gamemaster[id]?.isMega;
+	if (isMega(slot.speciesId) && team.some((other, i) => i !== at && other && isMega(other.speciesId))) return undefined;
+	return {
+		place: at,
+		team: team.map((other, i) =>
+			i === at
+				? slot
+				: other && isBuddy(other) && isBuddy(slot)
+					? { speciesId: other.speciesId, moveset: other.moveset }
+					: other
+		),
+	};
 };
 
 /** Fills the open places of a team with the first of `pool` that can be in it, or with the best-ranked Pokémon that can. */

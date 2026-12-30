@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	__setDexSnapshotForTests,
+	dexSnapshotGoodUntil,
 	dexSnapshotId,
 	initDexSnapshot,
 	pinToSnapshot,
@@ -74,6 +75,11 @@ describe('the dex-server snapshot', () => {
 			await initDexSnapshot(1000 + RECHECK_AFTER_MS);
 			expect(fetchMock).not.toHaveBeenCalled();
 			expect(dexSnapshotId()).toBe(`${A}.${B}`);
+			expect(dexSnapshotGoodUntil()).toBe(1000 + RECHECK_AFTER_MS);
+		});
+
+		it('is good for no time at all when there is none', () => {
+			expect(dexSnapshotGoodUntil()).toBeUndefined();
 		});
 
 		it('drops everything cached from dex-server, at once, when the commit changed', async () => {

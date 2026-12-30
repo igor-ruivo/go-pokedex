@@ -100,6 +100,8 @@ export enum ConfigKeys {
 	AutoAttack,
 	/** Battle simulator: JSON-encoded `{ won, lost }`, the battles the player has fought to the end. */
 	BattleRecord,
+	/** Battle simulator: JSON-encoded, who the player last fought with in each league (see team-memory.ts). */
+	LastFought,
 }
 
 // A storage read/write can throw for reasons that have nothing to do with

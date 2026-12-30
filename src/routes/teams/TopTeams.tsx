@@ -6,10 +6,11 @@ import { SortBar, type SortDir, type SortOption } from '../../components/SortBar
 import type { RankedTeam, TeamLeague } from '../../DTOs/ITeamBuilder';
 import { useAfterPaint } from '../../hooks/useAfterPaint';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { combatMetricNames } from '../../lib/combat-text';
 import { cleanName } from '../../lib/format';
-import { SCORE_WEIGHTS } from '../../lib/team-analysis';
+import { SCORE_WEIGHTS, TEAM_ROLES } from '../../lib/team-analysis';
 import { useTeamRanking } from '../../queries/teams';
-import { VirtualTeamCards } from './TeamCards';
+import { TeamColumns, VirtualTeamCards } from './TeamCards';
 import type { TeamsData } from './useTeamsData';
 
 /**
@@ -30,7 +31,8 @@ export const TopTeams = ({
 	leagueRow: ReactNode;
 	onOpen: (team: RankedTeam) => void;
 }) => {
-	const { t } = useTranslation(['teams', 'rankings', 'components', 'common']);
+	const { t } = useTranslation(['teams', 'rankings', 'components', 'common', 'pokemonDetail']);
+	const roles = combatMetricNames(t);
 	const query = useTeamRanking();
 	// The same "Order by" chip as the rankings pages. Each key has its own list of the best teams by that metric.
 	const [sortKey, setSortKey] = useState<'score' | 'threat'>('score');
@@ -132,7 +134,7 @@ export const TopTeams = ({
 					</dd>
 					<dt>{t('teams:threat.scoreLabel')}</dt>
 					<dd>{t('teams:top.help.threat')}</dd>
-					<dt aria-hidden='true'>→</dt>
+					<dt>{TEAM_ROLES.map((role) => roles[role]).join(' · ')}</dt>
 					<dd>{t('teams:top.help.order')}</dd>
 				</dl>
 			</details>
@@ -144,6 +146,7 @@ export const TopTeams = ({
 				onClear={() => setSearch('')}
 				label={`${t('common:nav.teams.label')}: ${items.length}`}
 				above={leagueRow}
+				columns={items.length > 0 && <TeamColumns primary={sortKey} />}
 			>
 				<SortBar
 					options={sortOptions}

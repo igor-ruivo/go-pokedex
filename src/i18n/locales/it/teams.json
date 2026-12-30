@@ -281,7 +281,7 @@
 			"summary": "Cosa significano questi numeri?",
 			"teamScore": "La valutazione complessiva, da 0 a 100, più alto è meglio. Una miscela ponderata di sei parti: copertura delle minacce {{threat}}%, tipi difensivi {{defense}}%, tipi offensivi {{offense}}%, robustezza {{bulk}}%, sicurezza {{safety}}% e costanza {{consistency}}%.",
 			"threat": "La misura di PvPoke di quanto la squadra sia vulnerabile ai sei counter più pericolosi della lega, da battaglie simulate con 0 e 1 scudi. Più basso è meglio.",
-			"order": "Le frecce mostrano l'ordine di gioco: apertura, poi il cambio sicuro, poi la chiusura. Scegliamo l'ordine con la somma più alta dei punteggi di ruolo."
+			"order": "Da sinistra a destra, nell'ordine di gioco: apertura, poi il cambio sicuro, poi la chiusura. Scegliamo l'ordine con la somma più alta dei punteggi di ruolo."
 		}
 	},
 	"collection": {

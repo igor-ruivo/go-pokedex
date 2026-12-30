@@ -894,7 +894,7 @@
 @media (max-width: 719px) {
 	.rvmp .r-tm-picker-backdrop:not(.r-tm-ivmodal-backdrop) {
 		place-items: start center;
-		padding: calc(10dvh + env(safe-area-inset-top)) var(--s3) var(--s3);
+		padding: calc(10dvh + var(--safe-top)) var(--s3) var(--s3);
 	}
 	.rvmp .r-tm-picker-backdrop:not(.r-tm-ivmodal-backdrop) > .r-tm-picker {
 		max-height: calc(90dvh - 2 * var(--s3));
@@ -939,6 +939,168 @@
 	right: auto;
 	width: min(300px, calc(100vw - 2 * var(--s4)));
 	max-width: none;
+}
+.rvmp .r-tm-picker-tools {
+	position: relative;
+	gap: var(--s2);
+}
+
+/* ---- the saved Pokémon, as a menu: as wide as what its button is in ---- */
+.rvmp .r-tm-saved {
+	display: inline-flex;
+}
+.rvmp .r-tm-saved-icon {
+	display: grid;
+	flex: none;
+}
+.rvmp .r-tm-saved-icon > * {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+.rvmp .r-tm-saved-pop {
+	position: absolute;
+	z-index: 40;
+	top: calc(100% + 6px);
+	left: 0;
+	right: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--s2);
+	max-height: min(440px, 60dvh);
+	padding: var(--s3);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--r-md);
+	background: var(--surface);
+	box-shadow: var(--shadow-2);
+	animation: r-tm-rise 0.18s ease both;
+}
+/* whose turn it is to be replaced */
+.rvmp .r-tm-saved-team {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s2);
+}
+.rvmp .r-tm-saved-team button {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 60px;
+	padding: 0;
+	border: 1.5px solid var(--border);
+	border-radius: var(--r-sm);
+	background: var(--surface-2);
+}
+.rvmp .r-tm-saved-team button[aria-pressed='true'] {
+	border-color: var(--sc, var(--accent));
+}
+.rvmp .r-tm-saved-team i {
+	position: absolute;
+	top: 5px;
+	left: 8px;
+	color: var(--text-dim);
+	font-size: 12px;
+	font-style: normal;
+	font-weight: 800;
+	line-height: 1;
+}
+.rvmp .r-tm-saved-team button[aria-pressed='true'] i {
+	color: var(--text);
+}
+.rvmp .r-tm-saved-team img {
+	width: 46px;
+	height: 46px;
+	object-fit: contain;
+}
+.rvmp .r-tm-saved-turn {
+	flex: none;
+	margin: 0;
+	color: var(--text-dim);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+.rvmp .r-tm-saved-pop ul {
+	display: grid;
+	flex: 1;
+	align-content: start;
+	gap: 2px;
+	min-height: 0;
+	margin: 0 calc(var(--s2) * -1);
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+.rvmp .r-tm-saved-pop li button {
+	display: flex;
+	align-items: center;
+	gap: var(--s3);
+	width: 100%;
+	min-height: 52px;
+	padding: 4px var(--s2);
+	border-radius: var(--r-xs);
+	line-height: 1.25;
+	text-align: left;
+}
+@media (hover: hover) {
+	.rvmp .r-tm-saved-pop li button:not(:disabled):hover {
+		background: var(--surface-2);
+	}
+}
+.rvmp .r-tm-saved-pop li button:disabled {
+	cursor: default;
+}
+.rvmp .r-tm-saved-pop li button:disabled:not([data-active]) {
+	opacity: 0.5;
+}
+.rvmp .r-tm-saved-pop li button[data-active] {
+	background: var(--surface-2);
+}
+.rvmp .r-tm-saved-art {
+	position: relative;
+	flex: none;
+}
+.rvmp .r-tm-saved-art > img:not(.r-shadow-mark) {
+	width: 40px;
+	height: 40px;
+	object-fit: contain;
+}
+.rvmp .r-tm-saved-art > .r-shadow-mark {
+	position: absolute;
+	right: -2px;
+	bottom: -2px;
+	width: 18px;
+	height: 18px;
+	padding: 2px;
+}
+.rvmp .r-tm-saved-who {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+}
+.rvmp .r-tm-saved-who > * {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rvmp .r-tm-saved-who small {
+	color: var(--text-dim);
+	font-size: 12px;
+}
+.rvmp .r-tm-saved-side {
+	display: grid;
+	flex: none;
+	justify-items: end;
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+}
+.rvmp .r-tm-saved-side em {
+	color: var(--text-dim);
+	font-size: 11.5px;
+	font-style: normal;
 }
 .rvmp .r-tm-picker-list {
 	flex: 1;
@@ -1086,37 +1248,27 @@
 		border-color 0.6s ease;
 }
 .rvmp .r-tm-hero[data-tier='elite'],
-.rvmp .r-tm-mini[data-tier='elite'],
-.rvmp .r-tm-board-card[data-tier='elite'],
-.rvmp .r-tm-board-score[data-tier='elite'] {
+.rvmp .r-tm-mini[data-tier='elite'] {
 	--tier-a: var(--tier-elite-a);
 	--tier-b: var(--tier-elite-b);
 }
 .rvmp .r-tm-hero[data-tier='strong'],
-.rvmp .r-tm-mini[data-tier='strong'],
-.rvmp .r-tm-board-card[data-tier='strong'],
-.rvmp .r-tm-board-score[data-tier='strong'] {
+.rvmp .r-tm-mini[data-tier='strong'] {
 	--tier-a: var(--tier-strong-a);
 	--tier-b: var(--tier-strong-b);
 }
 .rvmp .r-tm-hero[data-tier='solid'],
-.rvmp .r-tm-mini[data-tier='solid'],
-.rvmp .r-tm-board-card[data-tier='solid'],
-.rvmp .r-tm-board-score[data-tier='solid'] {
+.rvmp .r-tm-mini[data-tier='solid'] {
 	--tier-a: var(--tier-solid-a);
 	--tier-b: var(--tier-solid-b);
 }
 .rvmp .r-tm-hero[data-tier='shaky'],
-.rvmp .r-tm-mini[data-tier='shaky'],
-.rvmp .r-tm-board-card[data-tier='shaky'],
-.rvmp .r-tm-board-score[data-tier='shaky'] {
+.rvmp .r-tm-mini[data-tier='shaky'] {
 	--tier-a: var(--tier-shaky-a);
 	--tier-b: var(--tier-shaky-b);
 }
 .rvmp .r-tm-hero[data-tier='risky'],
-.rvmp .r-tm-mini[data-tier='risky'],
-.rvmp .r-tm-board-card[data-tier='risky'],
-.rvmp .r-tm-board-score[data-tier='risky'] {
+.rvmp .r-tm-mini[data-tier='risky'] {
 	--tier-a: var(--tier-risky-a);
 	--tier-b: var(--tier-risky-b);
 }
@@ -2698,7 +2850,7 @@
 .rvmp .r-tm-board-list {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: var(--s3);
+	gap: var(--s2);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -2720,45 +2872,61 @@
 .rvmp .r-tm-board-item {
 	container-type: inline-size;
 }
-/* the whole card opens the team (the .r-tm-board-open overlay); only the favorite star sits above it */
-.rvmp .r-tm-board-card {
-	position: relative;
-	--tier-a: var(--text-dim);
-	--tier-b: var(--text);
+/* One team in one line, in the look of the ranking rows (.r-ctr-row): its place, its three Pokémon in play order, its scores, and the star
+   and the arrow that unfolds the moves. The whole card opens the team (the .r-tm-board-open overlay); only those two sit above it. Every
+   column has its own width, so they line up from one card to the next and with their names (.r-tm-board-cols). */
+.rvmp .r-tm-board-card,
+.rvmp .r-tm-board-cols > div {
 	display: grid;
-	/* a header (the place and the star, then the score plate, near the top left corner) over the three Pokémon, which get
-	   the full width of the card */
-	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-columns: var(--lead, 40px) minmax(0, 1fr) 168px 72px;
 	grid-template-areas:
-		'rank score'
-		'members members';
+		'rank members score acts'
+		'. moves . .';
 	align-items: center;
 	column-gap: var(--s4);
-	row-gap: var(--s3);
+	padding: 0 var(--s3) 0 var(--s4);
+	border: 1px solid transparent;
+}
+/* the date a favorite was added is wider than a place */
+.rvmp .r-tm-board-card[data-added],
+.rvmp .r-tm-board-cols > [data-added] {
+	--lead: 76px;
+}
+.rvmp .r-tm-board-card[data-unrated],
+.rvmp .r-tm-board-cols > [data-unrated] {
+	grid-template-columns: var(--lead) minmax(0, 1fr) 72px;
+	grid-template-areas:
+		'rank members acts'
+		'. moves .';
+}
+.rvmp .r-tm-board-card {
+	position: relative;
 	width: 100%;
-	padding: var(--s3) var(--s4);
+	padding-block: 9px;
 	border-radius: var(--r-md);
 	text-align: left;
 	color: inherit;
-	cursor: pointer;
-	background: var(--card);
-	border: 1px solid var(--border);
+	background: var(--surface);
+	border-color: var(--border);
 	animation: r-tm-rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--i, 0) * 0.04s) both;
-	transition:
-		transform 0.12s ease,
-		border-color 0.12s ease;
-}
-/* no scores (an unrated favorite): the star on its own line, and the Pokémon across the whole width of the card, so the move
-   names are cut as little as possible */
-.rvmp .r-tm-board-card[data-unrated] {
-	grid-template-columns: minmax(0, 1fr);
-	grid-template-areas:
-		'rank'
-		'members';
+	transition: border-color 0.16s ease;
 }
 .rvmp .r-tm-board-card:hover {
-	transform: translateY(-1px);
 	border-color: var(--border-strong);
+}
+/* the names of the columns, in the list's sticky header */
+.rvmp .r-tm-board-cols {
+	container-type: inline-size;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--text-faint);
+}
+.rvmp .r-tm-board-cols > div {
+	margin-top: var(--s3);
+}
+.rvmp .r-tm-board-cols [data-primary] {
+	color: var(--text);
 }
 .rvmp .r-tm-board-open {
 	position: absolute;
@@ -2773,273 +2941,161 @@
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
-.rvmp .r-tm-board-lead {
-	grid-area: rank;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: var(--s2);
-}
 .rvmp .r-tm-board-rank {
-	/* the medal and the place sit on one line, at any width */
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: 6px;
+	grid-area: rank;
+	display: grid;
+	justify-items: center;
 	font-family: var(--font-display);
-	font-weight: 600;
-	font-size: 16px;
+	font-weight: 700;
+	font-size: 13px;
 	color: var(--text-faint);
 	font-variant-numeric: tabular-nums;
 }
-/* the podium: gold, silver and bronze medals for the first three */
-.rvmp .r-tm-board-rank[data-podium='1'] {
-	color: var(--medal-gold-text);
+.rvmp .r-tm-board-rank .r-medal {
+	width: 28px;
+	height: 28px;
 }
-.rvmp .r-tm-board-rank[data-podium='2'] {
-	color: var(--medal-silver-text);
+.rvmp .r-tm-board-unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
-.rvmp .r-tm-board-rank[data-podium='3'] {
-	color: var(--medal-bronze-text);
+/* a favorite: when it was added */
+.rvmp .r-tm-board-added {
+	grid-area: rank;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--text-faint);
 }
-/* The three Pokémon share one grid: each is five rows (sprite, name, types, score chip, moves) taken from it with
-   a subgrid, so a row is as tall as its tallest member and everything lines up across them — a single-type Pokémon
-   leaves room where the others have a second line of type chips. */
-.rvmp .r-tm-board-members {
-	--seam-gap: var(--s2);
-	grid-area: members;
-	position: relative;
+.rvmp .r-tm-board-members,
+.rvmp .r-tm-board-moves {
 	display: grid;
-	/* the three Pokémon sit side by side with just a small gap: the arrows between them take no room of their own */
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	grid-template-rows: repeat(5, auto);
-	column-gap: var(--seam-gap);
-	row-gap: 2px;
+	column-gap: var(--s4);
 	min-width: 0;
 }
-/* the play order reads left to right (the same arrow as the Battle plan's flow): a small round badge floating on the seam
-   between two Pokémon, above their frames. It is a real grid item in the row of the Pokémon's names (the second of the
-   shared rows), at the right edge of the column before the seam and pushed half its width plus half the gap across it, so it
-   points at the names whatever the size of the sprites above. Everything is placed explicitly: the badges overlap the
-   Pokémon's cells, and auto-placement would otherwise push the Pokémon out of their columns. */
-.rvmp .r-tm-board-member:not([data-link]):nth-child(1) {
-	grid-column: 1;
-}
-.rvmp .r-tm-board-member:not([data-link]):nth-child(3) {
-	grid-column: 2;
-}
-.rvmp .r-tm-board-member:not([data-link]):nth-child(5) {
-	grid-column: 3;
-}
-.rvmp .r-tm-board-member[data-link] {
-	z-index: 5;
-	grid-row: 2;
-	display: grid;
-	grid-template-rows: none;
-	align-self: center;
-	justify-self: end;
-	place-items: center;
-	width: 26px;
-	height: 26px;
-	margin-top: 4px;
-	padding: 0;
-	border-radius: 50%;
-	background: var(--surface-2);
-	border: 1px solid var(--border-strong);
-	transform: translateX(calc(50% + var(--seam-gap) / 2));
-	pointer-events: none;
-}
-.rvmp .r-tm-board-member[data-link]:nth-child(2) {
-	grid-column: 1;
-}
-.rvmp .r-tm-board-member[data-link]:nth-child(4) {
-	grid-column: 2;
-}
-/* on a phone a Pokémon's name fills its column, so the badge would sit on top of its edges: it moves down to the row of the types,
-   where the chips leave room at the sides */
-@media (max-width: 719px) {
-	.rvmp .r-tm-board-member[data-link] {
-		grid-row: 3;
-		margin-top: 0;
-	}
-}
-.rvmp .r-tm-board-arrow-placeholder {
-	display: none;
+.rvmp .r-tm-board-members {
+	grid-area: members;
+	align-items: center;
 }
 .rvmp .r-tm-board-arrow {
-	width: 14px;
-	height: 9px;
-	margin: 0;
-	fill: none;
-	stroke: var(--text-dim);
-	stroke-width: 3;
-	stroke-linecap: round;
-	stroke-linejoin: round;
+	display: none;
 }
 .rvmp .r-tm-board-member {
-	grid-row: 1 / span 5;
+	display: flex;
+	align-items: center;
+	gap: var(--s3);
+	min-width: 0;
+}
+.rvmp .r-tm-board-text {
 	display: grid;
-	grid-template-rows: subgrid;
-	justify-items: center;
-	align-items: start;
 	min-width: 0;
-	padding: var(--s3) 8px;
-	text-align: center;
-	/* a quiet frame around each Pokémon: just a hairline, no extra colour */
-	border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-	border-radius: var(--r-md);
-	transition: border-color 0.12s ease;
 }
-.rvmp .r-tm-board-card:hover .r-tm-board-member {
-	border-color: var(--border-strong);
-}
-/* the arrow badge between two Pokémon is no Pokémon: it keeps its own border on hover too */
-.rvmp .r-tm-board-card:hover .r-tm-board-member[data-link] {
-	border-color: var(--border-strong);
-}
-/* a grid item won't shrink below its content unless told to: without this the nowrap names and moves pushed the
-   third Pokémon out of the card on narrow screens instead of being ellipsised */
-.rvmp .r-tm-board-member > * {
-	min-width: 0;
-	max-width: 100%;
-}
-.rvmp .r-tm-board-member[data-role='lead'] {
-	--role-c: var(--role-lead);
-}
-.rvmp .r-tm-board-member[data-role='switch'] {
-	--role-c: var(--role-switch);
-}
-.rvmp .r-tm-board-member[data-role='closer'] {
-	--role-c: var(--role-closer);
-}
+/* the round portrait of the ranking rows (.r-ctr-art), its ring in the colours of the Pokémon's types, half and half */
 .rvmp .r-tm-board-art {
 	position: relative;
+	display: grid;
 	flex: none;
-	width: 76px;
-	height: 76px;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	background:
+		linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+		conic-gradient(from 45deg, var(--tc2) 0 180deg, var(--tc) 0) border-box;
 }
 .rvmp .r-tm-board-art > img:not(.r-shadow-mark):not(.r-buddy-mark) {
-	width: 100%;
-	height: 100%;
+	display: block;
+	width: 36px;
+	height: 36px;
 	object-fit: contain;
-	filter: drop-shadow(0 3px 4px rgb(var(--shadow-rgb) / calc(0.35 * var(--shadow-k))));
 }
 .rvmp .r-tm-board-art > .r-shadow-mark {
 	position: absolute;
-	right: -2px;
-	bottom: -2px;
+	right: -5px;
+	bottom: -5px;
 	z-index: 3;
-	width: 22px;
-	height: 22px;
+	width: 20px;
+	height: 20px;
+	padding: 2px;
+}
+.rvmp .r-tm-board-art > .r-buddy-mark {
+	top: -5px;
+	left: -6px;
+	width: 20px;
+	height: 20px;
+}
+/* the Super Max Mega symbol sits right under the crown */
+.rvmp .r-tm-board-art > .r-super-mark {
+	top: 16px;
 }
 .rvmp .r-tm-board-name {
-	max-width: 100%;
-	margin-top: 2px;
 	font-family: var(--font-display);
-	font-size: 15px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1.3;
 	transition: color 0.12s ease;
 }
 /* hovering a team paints all three names with their own type colour (not one Pokémon at a time) */
 .rvmp .r-tm-board-card:hover .r-tm-board-name {
 	color: color-mix(in srgb, var(--tc), var(--text) var(--ink-mix));
 }
-.rvmp .r-tm-board-type-icon {
-	display: none;
-	flex: none;
-	width: 22px;
-	height: 22px;
-	object-fit: contain;
-}
 .rvmp .r-tm-board-types {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	margin-top: 2px;
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--text-dim);
 }
-/* a favorite's IVs under each Pokémon; the accent marks IVs picked in the builder (not the league's best spread) */
+.rvmp :is(.r-tm-board-name, .r-tm-board-types) {
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* the build of a favorite or of one's own Pokémon: its IVs; red marks the ones that aren't the league's best, like in the builder */
+.rvmp .r-tm-board-build {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
 .rvmp .r-tm-board-ivs {
-	margin-top: 4px;
-	font-family: var(--font-display);
 	font-weight: 600;
 	font-size: 12px;
+	line-height: 1.35;
 	color: var(--text-dim);
 	font-variant-numeric: tabular-nums;
 }
 .rvmp .r-tm-board-ivs[data-custom] {
 	color: var(--accent);
 }
-.rvmp .r-tm-board-moves {
-	display: flex;
-	flex-direction: column;
-	align-items: stretch;
-	width: 100%;
-	max-width: 100%;
-	margin-top: var(--s2);
-	font-size: 12px;
-	line-height: 1.25;
-	color: var(--text-dim);
-}
-/* one move per line, split by a hairline; a name that doesn't fit is cut with an ellipsis */
-.rvmp .r-tm-board-moves > span {
-	min-width: 0;
-	padding: 4px 2px;
-	text-align: center;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-/* the warning for a move that isn't the recommended one sits before the name (so an ellipsis can't cut it off) */
-.rvmp .r-tm-board-moves .r-tm-warn {
-	margin-left: 0;
-	margin-right: 4px;
-}
-.rvmp .r-tm-board-moves > span + span {
-	border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-}
-/* the score panel: a flat, slightly darker plate with a hairline border; the metrics are listed one under the other */
+/* the score the list is ordered by comes first, bigger and in the colour of its tier (the same five as the rest of the Teams view) */
 .rvmp .r-tm-board-score {
 	grid-area: score;
-	justify-self: end;
-	display: flex;
-	align-items: stretch;
-	border-radius: var(--r-md);
-	background: var(--card-in);
-	border: 1px solid var(--border);
-}
-.rvmp .r-tm-board-metric {
 	display: grid;
-	justify-items: start;
-	align-content: center;
-	gap: 1px;
-	padding: 6px 14px;
-}
-.rvmp .r-tm-board-metric + .r-tm-board-metric {
-	border-left: 1px solid var(--border);
+	grid-template-columns: 1fr 1fr;
+	align-items: baseline;
+	justify-items: end;
 }
 .rvmp .r-tm-board-metric > small {
-	font-size: 10px;
-	font-weight: 800;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--text-faint);
-	white-space: nowrap;
-	text-align: left;
-	overflow-wrap: break-word;
+	display: none;
 }
 .rvmp .r-tm-board-metric > b {
 	font-family: var(--font-display);
 	font-weight: 600;
-	font-size: 17px;
-	line-height: 1.15;
+	font-size: 14px;
+	color: var(--text-dim);
 	font-variant-numeric: tabular-nums;
 }
-/* each number takes the colour of its tier (the same five as the rest of the Teams view); the metric the list is sorted by
-   is the bigger one */
+.rvmp .r-tm-board-metric[data-primary] > b {
+	font-weight: 700;
+	font-size: 17px;
+	color: color-mix(in srgb, var(--metric-c, var(--text)), var(--text) var(--ink-mix));
+}
 .rvmp .r-tm-board-metric[data-tier='elite'] {
 	--metric-c: var(--grade-a);
 }
@@ -3055,95 +3111,203 @@
 .rvmp .r-tm-board-metric[data-tier='risky'] {
 	--metric-c: var(--grade-f);
 }
-/* only the number the list is sorted by is painted; the other one stays quiet */
-.rvmp .r-tm-board-metric > b {
-	color: var(--text-dim);
+.rvmp .r-tm-board-acts {
+	grid-area: acts;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
 }
-.rvmp .r-tm-board-metric[data-primary] > b {
-	font-size: 24px;
-	color: var(--metric-c, var(--text));
+.rvmp .r-tm-board-more {
+	position: relative;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--text-faint);
+	cursor: pointer;
 }
-@container (max-width: 639px) {
-	/* narrow card (a phone, or one of several columns): rank and score on the first line, the three Pokémon (names only) on the second */
-	.rvmp .r-tm-board-card {
-		grid-template-columns: auto minmax(0, 1fr);
-		grid-template-areas:
-			'rank score'
-			'members members';
-		row-gap: var(--s2);
-		padding: var(--s3);
-		grid-template-rows: none;
-		align-items: center;
-	}
-	/* narrow card: the score plate sits at the right end of the header, a little more compact (its labels may wrap) */
-	.rvmp .r-tm-board-score {
-		justify-self: end;
-	}
-	.rvmp .r-tm-board-metric {
-		padding: 5px 10px;
-	}
-	.rvmp .r-tm-board-metric > small {
-		max-width: 8em;
-		white-space: normal;
-		text-wrap: balance;
-	}
-	/* the types are just their symbols, side by side, instead of named pills stacked one over the other */
-	.rvmp .r-tm-board-type-pill {
+.rvmp .r-tm-board-more:hover {
+	background: var(--surface-2);
+	color: var(--text);
+}
+.rvmp .r-tm-board-more:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+.rvmp .r-tm-board-more svg {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	transition: rotate 0.15s ease;
+}
+.rvmp .r-tm-board-more[aria-expanded='true'] svg {
+	rotate: 180deg;
+}
+/* the moves, each Pokémon's under it, on the tinted plates they have in the builder (.r-tm-move-btn) */
+.rvmp .r-tm-board-moves {
+	grid-area: moves;
+	margin: var(--s3) 0 5px;
+}
+.rvmp .r-tm-board-moves > ul {
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.rvmp .r-tm-board-moves li {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	min-height: 30px;
+	padding: 4px 9px;
+	border: 1px solid color-mix(in srgb, var(--tc, var(--border)) 32%, transparent);
+	border-radius: var(--r-sm);
+	background: color-mix(in srgb, var(--tc, var(--surface-3)) 13%, var(--surface-2));
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+.rvmp .r-tm-board-moves li > img {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+.rvmp .r-tm-board-moves li > span:not(.r-tm-warn) {
+	min-width: 0;
+	hyphens: auto;
+	overflow-wrap: anywhere;
+}
+.rvmp .r-tm-board-moves .r-tm-warn {
+	margin-left: auto;
+}
+/* too narrow for one line: the place, the scores and the buttons go over the three Pokémon. There are no names of columns to say what is
+   what: the second score says it itself, and the Pokémon have an arrow from one to the next */
+@container (max-width: 879px) {
+	.rvmp .r-tm-board-cols > div {
 		display: none;
 	}
-	.rvmp .r-tm-board-type-icon {
-		display: block;
-		width: 20px;
-		height: 20px;
+	.rvmp .r-tm-board-card,
+	.rvmp .r-tm-board-card[data-unrated] {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			'rank score acts'
+			'members members members'
+			'moves moves moves';
+		gap: 6px var(--s2);
+		padding: 6px var(--s3) var(--s3) var(--s4);
 	}
-	/* …on one small neutral plate, so they read as a single unit rather than two loose icons */
-	.rvmp .r-tm-board-types {
+	.rvmp .r-tm-board-card[data-unrated] {
+		grid-template-areas:
+			'rank . acts'
+			'members members members'
+			'moves moves moves';
+	}
+	.rvmp .r-tm-board-rank {
+		grid-auto-flow: column;
+		justify-content: start;
+		align-items: center;
 		gap: 6px;
-		padding: 4px 8px;
-		border-radius: var(--r-pill);
-		background: var(--surface);
-		border: 1px solid var(--border);
 	}
-	/* the Pokémon: a tighter frame and a narrower arrow */
+	.rvmp .r-tm-board-score {
+		display: flex;
+		gap: var(--s3);
+	}
+	.rvmp .r-tm-board-metric:not([data-primary]) > small {
+		display: inline;
+		margin-right: 5px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--text-faint);
+	}
+	.rvmp .r-tm-board-acts {
+		margin-right: -6px;
+	}
+	.rvmp .r-tm-board-members {
+		grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr);
+		column-gap: 6px;
+	}
+	.rvmp .r-tm-board-arrow {
+		display: block;
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: var(--text-faint);
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.rvmp .r-tm-board-moves {
+		column-gap: var(--s3);
+		margin: var(--s1) 0 0;
+	}
+}
+/* a phone: each Pokémon over its name */
+@container (max-width: 559px) {
+	.rvmp .r-tm-board-card,
+	.rvmp .r-tm-board-card[data-unrated] {
+		row-gap: 2px;
+		padding: 5px var(--s3) 11px;
+	}
+	.rvmp .r-tm-board-members {
+		grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) 10px minmax(0, 1fr);
+		column-gap: 0;
+		align-items: start;
+		margin-inline: -4px;
+	}
+	/* in line with the portraits */
+	.rvmp .r-tm-board-arrow {
+		width: 12px;
+		margin: 15px -1px 0;
+	}
 	.rvmp .r-tm-board-member {
-		padding: var(--s2) 4px;
+		flex-direction: column;
+		gap: 4px;
 	}
-	/* a name stays on one line, cut with an ellipsis (as it is at any width) */
+	.rvmp .r-tm-board-art {
+		width: 44px;
+		height: 44px;
+	}
+	.rvmp .r-tm-board-text {
+		justify-items: center;
+		width: 100%;
+	}
 	.rvmp .r-tm-board-name {
 		font-size: 12.5px;
 	}
-	/* an unrated card (no score): the star on its own line, the Pokémon under it */
-	.rvmp .r-tm-board-card[data-unrated] {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas:
-			'rank'
-			'members';
+	.rvmp .r-tm-board-types,
+	.rvmp .r-tm-board-ivs {
+		font-size: 11px;
 	}
-	.rvmp .r-tm-board-rank .r-medal {
-		width: 28px;
-		height: 28px;
+	.rvmp .r-tm-board-types {
+		letter-spacing: -0.01em;
 	}
-	.rvmp .r-tm-board-art {
-		width: 64px;
-		height: 64px;
+	.rvmp .r-tm-board-moves {
+		column-gap: 5px;
+		margin: var(--s2) -5px 0;
 	}
-}
-/* very narrow screens: only the metric the list is sorted by */
-@media (max-width: 389px) {
-	.rvmp .r-tm-board-metric:not([data-primary]) {
-		display: none;
+	.rvmp .r-tm-board-moves li {
+		gap: 4px;
+		padding-inline: 6px 5px;
+		font-size: 11.5px;
 	}
-}
-@container (max-width: 380px) {
-	.rvmp .r-tm-board-art {
-		width: 52px;
-		height: 52px;
-	}
-	.rvmp .r-tm-board-member {
-		padding-inline: 2px;
-	}
-	.rvmp .r-tm-board-members {
-		--seam-gap: var(--s1);
+	.rvmp .r-tm-board-moves li > img {
+		width: 14px;
+		height: 14px;
 	}
 }
 
@@ -3191,27 +3355,6 @@
 	height: 38px;
 	border: 1px solid var(--border);
 	background: var(--surface-2);
-}
-
-/* date added, on the favorites cards */
-.rvmp .r-tm-board-card[data-added] {
-	padding-bottom: 32px;
-}
-.rvmp .r-tm-board-added {
-	position: absolute;
-	right: 0;
-	bottom: 10px;
-	left: 0;
-	text-align: center;
-	font-size: 10.5px;
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	color: var(--text-faint);
-	pointer-events: none;
-}
-.rvmp .r-tm-board-rank .r-medal {
-	width: 34px;
-	height: 34px;
 }
 
 /* rank change since the last ranking: the same green ▲ / red ▼ as the PvP rankings' tiles (.r-pc-delta) */
@@ -3376,16 +3519,6 @@
 	height: 10px;
 	accent-color: var(--accent);
 }
-.rvmp .r-tm-board-art > .r-buddy-mark {
-	top: 3px;
-	left: 3px;
-	width: 22px;
-	height: 22px;
-}
-/* the Super Max Mega symbol sits right under the crown */
-.rvmp .r-tm-board-art > .r-super-mark {
-	top: 29px;
-}
 /* the Best Buddy toggle on a member card: off, a quiet pill; on, tinted like the crown */
 .rvmp .r-tm-buddy {
 	display: inline-flex;
@@ -3520,18 +3653,8 @@
 			border-box;
 }
 
-/* ---- the score plate of a team card ---- */
-.rvmp .r-tm-board-score {
-	background: color-mix(in srgb, var(--tier-a) calc(9% * var(--wash-k)), var(--card));
-	border: 1px solid color-mix(in srgb, var(--tier-a) 38%, var(--border));
-}
-.rvmp .r-tm-board-score .r-tm-board-metric[data-primary] > b {
-	color: color-mix(in srgb, var(--tier-a), var(--text) var(--ink-mix));
-	font-size: 24px;
-}
-
 /* ---- battle plan: the three steps side by side with a small gap, the play-order arrows floating on the seams ----
-   The arrows take no room of their own (round badges over the gap, like the team cards of Favorites and My Pokémon), and the
+   The arrows take no room of their own (round badges over the gap), and the
    room they used to take goes to the sides of the trio. */
 .rvmp .r-tm-flow {
 	--seam-gap: var(--s2);
@@ -3618,13 +3741,6 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-tm-hero {
 	border-color: var(--border);
 	box-shadow: none;
 }
-/* the score plate of a team card keeps its tier colour, with a little soft glow under it */
-html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-tm-board-score {
-	background: color-mix(in srgb, var(--tier-a) calc(9% * var(--wash-k)), var(--card));
-	border-color: color-mix(in srgb, var(--tier-a) 38%, var(--border));
-	box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tier-a) calc(18% * var(--glow-k)), transparent);
-}
-
 /* dark mode only: the panels (the battle plan, the coverage tables…) are the plain surface like every other component, not the
    surface mixed with the page's accent colour, which read as a reddish dark whenever the accent was a warm one */
 html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-tm {
@@ -3632,8 +3748,7 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-tm {
 }
 
 /* ---- light mode: the same as dark: no coloured washes or glows on the team cards, the battle plan steps, the score hero and the
-   panels. Flat surfaces with the plain border; the steps keep a soft wash of their role colour and the score plate its tier colour
-   with a hint of glow ------------------------------------------------------------------------------------------------------ */
+   panels. Flat surfaces with the plain border; the steps keep a soft wash of their role colour ---- */
 :is(.rvmp[data-theme='light'], html[data-theme='light'] .rvmp) .r-tm {
 	--tm-panel: var(--surface);
 }
@@ -3658,12 +3773,6 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-tm {
 	border-color: var(--border);
 	box-shadow: none;
 }
-:is(.rvmp[data-theme='light'], html[data-theme='light'] .rvmp) .r-tm-board-score {
-	background: color-mix(in srgb, var(--tier-a) calc(9% * var(--wash-k)), var(--card));
-	border-color: color-mix(in srgb, var(--tier-a) 38%, var(--border));
-	box-shadow: 0 4px 14px -10px color-mix(in srgb, var(--tier-a) calc(18% * var(--glow-k)), transparent);
-}
-
 /* light mode: the favorite star reads clearly. Not a favorite: an outline only, in the quiet ink (no fill, not even a pale one); on the
    hover the outline takes the gold; a favorite: the full gold, outlined in a darker gold */
 :is(.rvmp[data-theme='light'], html[data-theme='light'] .rvmp) .r-tm-star-btn {

@@ -37,7 +37,7 @@ import {
 } from '../../lib/team-rank-cache';
 import { typeVar } from '../../lib/types';
 import gameTranslator, { GameTranslatorKeys } from '../../utils/GameTranslator';
-import { VirtualTeamCards } from './TeamCards';
+import { TeamColumns, VirtualTeamCards } from './TeamCards';
 import { SlotPicker, TeamMemberEditor } from './TeamStage';
 import { analyzeTeam } from './useTeamAnalysis';
 import { type TeamsData, useSimContext, useTeamEvaluations } from './useTeamsData';
@@ -470,6 +470,7 @@ export const PokemonCollection = ({
 					clearAriaLabel={t('components:searchBox.clearAriaLabel')}
 					onClear={() => setSearch('')}
 					label={`${t('common:nav.teams.label')}: ${teamsComputing ? '…' : filteredTeams.length}`}
+					columns={allReady && filteredTeams.length > 0 && <TeamColumns primary={sortKey} />}
 				>
 					<SortBar
 						options={sortOptions}

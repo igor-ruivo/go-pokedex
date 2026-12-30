@@ -403,6 +403,8 @@ const applyMeta = (page, { url, title, description, image, jsonLd }) =>
 const withoutTheme = (html) =>
 	html
 		.replace(/(<html\b[^>]*?)\sdata-booting=""/, '$1')
+		// the typefaces' stylesheet, loaded by now: back to how index.html has it, or it would hold back the page's first paint
+		.replace(/(<link\b[^>]*fonts\.googleapis\.com\/css2[^>]*\smedia=)"all"/, '$1"print"')
 		// the chunks of this build are hashed and change with every deploy; the saved page only needs the (stable) entry
 		.replace(/<link\b[^>]*\brel="modulepreload"[^>]*>\s*/g, '')
 		.replace(/(<html\b[^>]*?)\sdata-theme="[^"]*"/, '$1')

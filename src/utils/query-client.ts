@@ -39,9 +39,11 @@ const PERSISTED_QUERY_KEY_PREFIXES = [
 	'calendar',
 ] as const;
 
+const isFileQuery = (query: Query): boolean =>
+	(PERSISTED_QUERY_KEY_PREFIXES as ReadonlyArray<unknown>).includes(query.queryKey[0]);
+
 // Without a snapshot (see dex-snapshot.ts) nothing is kept: a copy could not be tied to what it is a copy of.
-const isPersistedQuery = (query: Query): boolean =>
-	dexSnapshotId() !== undefined && (PERSISTED_QUERY_KEY_PREFIXES as ReadonlyArray<unknown>).includes(query.queryKey[0]);
+const isPersistedQuery = (query: Query): boolean => dexSnapshotId() !== undefined && isFileQuery(query);
 
 /** Where the persister keeps its queries: one cache entry per query (see persistent-cache.ts for the eviction). */
 const queryStorage: AsyncStorage<PersistedQuery> = {
@@ -76,6 +78,19 @@ export const queryClient = new QueryClient({
 		},
 	},
 });
+
+/**
+ * Whether the page is still waiting for a file it can't do without (`later`: src/queries/teams.ts), for the first time: one that failed and is
+ * tried again is not worth waiting for.
+ */
+export const filesLoading = (): boolean =>
+	queryClient.isFetching({
+		predicate: (query) =>
+			isFileQuery(query) &&
+			query.state.status === 'pending' &&
+			query.state.fetchFailureCount === 0 &&
+			query.observers.some((observer) => !observer.options.meta?.later),
+	}) > 0;
 
 // A persisted query is a file of the page's dex-server snapshot, fetched from a fixed commit: its content cannot change for as long
 // as the page lives, so it is never stale. (New data arrives with a new snapshot — the next load; see dex-snapshot.ts.)

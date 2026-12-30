@@ -13,6 +13,7 @@ import {
 	encodeOpenLineup,
 	encodeShields,
 	fillLineup,
+	placeInLineup,
 } from './battle-link';
 import {
 	fastMovesPerThrow,
@@ -315,6 +316,47 @@ describe('battle links', () => {
 		]);
 		for (const nobody of [null, undefined, '', ',,', 'missingno'])
 			expect(decodeOpenLineup(nobody, data)).toBeUndefined();
+	});
+
+	describe('a saved Pokémon', () => {
+		const [a, b, c] = drawLineup(data, seeded(1)) ?? [];
+		const other = drawLineup(data, seeded(7919 * 3))?.find(
+			(slot) => ![a, b, c].some(({ speciesId }) => speciesId === slot.speciesId)
+		);
+		if (!other) throw new Error('no other');
+
+		it('takes the place it is picked for, an open one too', () => {
+			expect(placeInLineup([a, b, c], 1, other, data)).toEqual({ place: 1, team: [a, other, c] });
+			expect(placeInLineup([undefined, b, undefined], 2, other, data)).toEqual({
+				place: 2,
+				team: [undefined, b, other],
+			});
+		});
+
+		it('takes the place of its own kind, wherever that is', () => {
+			const mine: TeamSlotDescriptor = { ...c, ivs: [1, 14, 13], level: 20 };
+			expect(placeInLineup([a, b, c], 0, mine, data)).toEqual({ place: 2, team: [a, b, mine] });
+		});
+
+		it('is the only Best Buddy of its team', () => {
+			const buddy: TeamSlotDescriptor = { ...a, ivs: [15, 15, 15], level: 51, buddy: true };
+			const placed = placeInLineup([buddy, b, c], 1, { ...other, buddy: true }, data);
+			expect(placed?.team).toEqual([a, { ...other, buddy: true }, c]);
+		});
+
+		it('is no second Mega', () => {
+			const megas: typeof data = {
+				...data,
+				gamemaster: Object.fromEntries(
+					Object.entries(data.gamemaster).map(([id, info]) => [
+						id,
+						{ ...info, isMega: id === a.speciesId || id === other.speciesId },
+					])
+				),
+			};
+			expect(placeInLineup([a, b, c], 1, other, megas)).toBeUndefined();
+			expect(placeInLineup([a, b, c], 0, other, megas)?.team).toEqual([other, b, c]);
+		});
 	});
 
 	it('fills the open places with the opponents that were drawn, or others when those cannot be there', () => {

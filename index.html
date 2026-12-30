@@ -49,10 +49,17 @@
             Chrome/Android expects instead, so both stay in, one per platform.
             The service worker (see vite.config.ts) is what makes Chrome
             offer its own native install prompt there.
+
+            The status bar style stays `default`. With `black-translucent` the
+            page runs under the clock, where iOS 26 and 27 blur it, and some
+            35pt of the page below with it (https://bugs.webkit.org/324438);
+            Apple asks to remove it (https://bugs.webkit.org/317153#c2). iOS reads
+            it only once, when the icon is added: for the icons that are older
+            than this, see `--safe-top` in src/index.css.
         -->
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<meta name="apple-mobile-web-app-title" content="GO Pokédex" />
 		<meta
 			name="description"
@@ -85,9 +92,14 @@
 		<!-- app typefaces -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<!-- Not for the screen until it is here (`media`): a stylesheet that is waited for holds back the first paint and every script,
+            which was a second of nothing at all on a slow connection. scripts/prerender.mjs saves it as it is written here. -->
 		<link
 			href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap"
 			rel="stylesheet"
+			media="print"
+			onload="this.media = 'all'"
+			onerror="this.failed = true"
 		/>
 		<!--
             manifest.json provides metadata used when your web app is installed on a
@@ -102,12 +114,22 @@
 		</style>
 		<script>
 			// Only with scripts on, so a crawler that reads the HTML without running them still gets the content.
-			// The app lifts it after its first render (src/index.tsx); the timeout is a safety net if its scripts never load.
+			// Until then the logo is drawn (src/index.css). The app lifts it when its page is complete (src/hooks/useStartupLogo.ts); the
+			// timeout is a safety net if its scripts never load, for the pages that have something saved to show instead.
 			(function () {
 				var root = document.documentElement;
 				root.setAttribute('data-booting', '');
+				// The logo is there at once when there is something to wait for. With everything on the device already (a reload, or all of it
+				// loaded a short while ago: src/utils/startup-logo.ts) the page is about to be, and it would only flash by.
+				var here = false;
+				try {
+					here =
+						performance.getEntriesByType('navigation')[0].type === 'reload' ||
+						Date.now() < Number(localStorage.getItem('loaded-until'));
+				} catch (e) {}
+				root.style.setProperty('--logo-after', (here ? Math.max(0, 1000 - performance.now()) : 0) + 'ms');
 				setTimeout(function () {
-					root.removeAttribute('data-booting');
+					if (document.getElementById('root').firstChild) root.removeAttribute('data-booting');
 				}, 8000);
 			})();
 		</script>

@@ -44,11 +44,12 @@ export const NAV: Array<{
 		match: (p) => p.startsWith('/rankings') && !p.startsWith(R.pokedex),
 	},
 	{
-		to: R.teams,
+		// the rest of the Teams view is a tab away from it, and in the menu
+		to: R.teamsBattle,
 		icon: '/images/nav/rankings.webp',
-		label: (t) => t('common:nav.teams.label'),
-		hint: (t) => t('common:nav.teams.hint'),
-		match: (p) => p.startsWith('/teams'),
+		label: (t) => t('teams:page.battleTab'),
+		hint: (t) => t('battle:simulate'),
+		match: (p) => p.startsWith(R.teamsBattle),
 	},
 	{
 		to: R.calendar(),

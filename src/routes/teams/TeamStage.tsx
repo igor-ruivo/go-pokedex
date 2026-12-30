@@ -282,6 +282,7 @@ const PokemonPicker = ({
 	replacing,
 	onPick,
 	onClose,
+	tools,
 }: {
 	leagueLabel: string;
 	data: TeamsData;
@@ -293,6 +294,8 @@ const PokemonPicker = ({
 	replacing?: string | undefined;
 	onPick: (speciesId: string) => void;
 	onClose: () => void;
+	/** Other ways to pick one, next to the order. */
+	tools?: ReactNode;
 }) => {
 	const { t } = useTranslation(['teams', 'pokemonDetail', 'rankings', 'components']);
 	const title = replacing ? t('teams:picker.replaceTitle', { name: replacing }) : t('teams:picker.title');
@@ -356,7 +359,12 @@ const PokemonPicker = ({
 				setQuery('');
 				inputRef.current?.focus();
 			}}
-			tools={<SortBar options={sortOptions} sortKey={sortKey} dir={sortDir} onChange={changeSort} />}
+			tools={
+				<>
+					<SortBar options={sortOptions} sortKey={sortKey} dir={sortDir} onChange={changeSort} />
+					{tools}
+				</>
+			}
 		>
 			<ul className='r-tm-picker-list'>
 				{rows.slice(0, shown).map(({ r, position }) => {
@@ -446,8 +454,8 @@ interface MemberCardProps {
 	superMega?: { on: boolean; label: string; hint: string; onToggle: () => void } | undefined;
 	/** Who of a team starts the battle, where that is the player's to say. */
 	lead?: { on: boolean; label: string; hint: string; onToggle: () => void } | undefined;
-	/** Without a Pokémon, there is one all the same: the player just doesn't know which. This is what picking one is called then. */
-	unknown?: string | undefined;
+	/** Without a Pokémon, there is one all the same: the player just doesn't know which. What it is called then, and picking one. */
+	unknown?: { title: string; action: string } | undefined;
 	nicknameLabel?: string | undefined;
 }
 
@@ -492,7 +500,11 @@ export const MemberCard = ({
 
 	if (!member || !pokemon) {
 		return (
-			<div className='r-tm-card r-tm-card--empty' data-pending={suggestion?.pending ? '' : undefined}>
+			<div
+				className='r-tm-card r-tm-card--empty'
+				data-pending={suggestion?.pending ? '' : undefined}
+				data-unknown={unknown ? '' : undefined}
+			>
 				{suggestion?.pending ? (
 					<span className='r-spinner' role='status' aria-label={t('teams:threat.simulating')} />
 				) : (
@@ -501,8 +513,8 @@ export const MemberCard = ({
 							<span className='r-tm-plus' aria-hidden='true'>
 								{unknown ? '?' : '+'}
 							</span>
-							<b>{unknown ?? t('teams:builder.emptySlot')}</b>
-							<span className='r-muted'>{t('teams:builder.slotN', { n: index + 1 })}</span>
+							<b>{unknown?.title ?? t('teams:builder.emptySlot')}</b>
+							<span className='r-muted'>{unknown?.action ?? t('teams:builder.slotN', { n: index + 1 })}</span>
 						</button>
 						{suggestion && (
 							<button type='button' className='r-tm-suggest-link' onClick={suggestion.onSuggest}>
@@ -930,6 +942,7 @@ export const SlotPicker = ({
 	slot,
 	onSetMember,
 	onClose,
+	tools,
 }: {
 	leagueLabel: string;
 	data: TeamsData;
@@ -937,6 +950,8 @@ export const SlotPicker = ({
 	slot: number;
 	onSetMember: (index: number, speciesId: string) => void;
 	onClose: () => void;
+	/** Other ways to pick one, next to the order. */
+	tools?: ReactNode;
 }) => {
 	const current = team[slot] ? data.gamemaster[team[slot].speciesId] : undefined;
 	const replacing = current ? cleanName(current.speciesName) : undefined;
@@ -954,6 +969,7 @@ export const SlotPicker = ({
 			megaTaken={team.some((s, i) => i !== slot && !!data.gamemaster[s.speciesId]?.isMega)}
 			replacing={replacing}
 			onClose={onClose}
+			tools={tools}
 			onPick={(speciesId) => {
 				onSetMember(slot, speciesId);
 				onClose();

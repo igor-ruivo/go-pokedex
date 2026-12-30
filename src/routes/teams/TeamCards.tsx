@@ -1,16 +1,16 @@
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BuddyMark, SuperMegaMark } from '../../components/BuddyMark';
 import { RankMedal } from '../../components/RankMedal';
 import { ShadowMark } from '../../components/ShadowMark';
 import { SpriteImg } from '../../components/Sprite';
-import { TypeChip } from '../../components/TypeChip';
 import { useLanguage } from '../../contexts/language-context';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import type { RankedTeam, TeamLeague } from '../../DTOs/ITeamBuilder';
 import { useOptimalBuild } from '../../hooks/useOptimalBuild';
+import { combatMetricNames } from '../../lib/combat-text';
 import { cleanName, ordinal } from '../../lib/format';
 import { bestIvsFor, LEAGUE_CP } from '../../lib/league-caps';
 import {
@@ -37,7 +37,58 @@ type CardTeam = RankedTeam & { addedAt?: number; unrated?: boolean };
 
 const teamKey = (team: RankedTeam) => team.members.map(slotIdentityKey).join('|');
 
-/** The IVs (and pinned level) line of one member; blue when pinned, unless it is what the Best Buddy setting makes optimal. */
+/** The teams of a list that show their moves. The list keeps them: a card that scrolls away in a long one is gone, and comes back. */
+const useOpenTeams = () => {
+	const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+	const toggle = (team: RankedTeam) =>
+		setOpen((now) => {
+			const next = new Set(now);
+			if (!next.delete(teamKey(team))) next.add(teamKey(team));
+			return next;
+		});
+	return { isOpen: (team: RankedTeam) => open.has(teamKey(team)), toggle };
+};
+
+/**
+ * The names of what the cards show, once for all of them (over the list, where a card is one line): the roles in play order, and the two
+ * scores in the order the cards have them.
+ */
+export const TeamColumns = ({
+	primary,
+	favorites = false,
+	unrated = false,
+}: {
+	primary: 'score' | 'threat';
+	/** Favorites say when they were added instead of their place. */
+	favorites?: boolean;
+	unrated?: boolean;
+}) => {
+	const { t } = useTranslation(['teams', 'pokemonDetail']);
+	const roles = combatMetricNames(t);
+	const scores = [t('teams:score.heading'), t('teams:threat.shortLabel')];
+	return (
+		<div className='r-tm-board-cols'>
+			<div data-added={favorites ? '' : undefined} data-unrated={unrated ? '' : undefined}>
+				<span className='r-tm-board-members'>
+					{TEAM_ROLES.map((role) => (
+						<span key={role}>{roles[role]}</span>
+					))}
+				</span>
+				{!unrated && (
+					<span className='r-tm-board-score'>
+						{(primary === 'score' ? scores : [...scores].reverse()).map((label, n) => (
+							<span key={label} data-primary={n === 0 ? '' : undefined}>
+								{label}
+							</span>
+						))}
+					</span>
+				)}
+			</div>
+		</div>
+	);
+};
+
+/** The IVs (and pinned level) line of one member; red when pinned, unless it is what the Best Buddy setting makes optimal. */
 const MemberBuild = ({
 	pokemon,
 	member,
@@ -74,7 +125,10 @@ const MemberBuild = ({
 	);
 };
 
-/** One card of the list; `rank` is the team's place in the full ranking (a filtered list keeps the real places). */
+/**
+ * One team of the list, in a line (two on a phone): its place, its three Pokémon in play order, its scores. Their moves are folded
+ * away. `rank` is the team's place in the full ranking (a filtered list keeps the real places).
+ */
 export const TeamCard = ({
 	team,
 	rank,
@@ -82,6 +136,8 @@ export const TeamCard = ({
 	data,
 	primary,
 	onOpen,
+	expanded,
+	onToggle,
 	showBuildDetails = false,
 	nicknames,
 	standIns,
@@ -92,6 +148,9 @@ export const TeamCard = ({
 	data: TeamsData;
 	primary: 'score' | 'threat';
 	onOpen: (team: RankedTeam) => void;
+	/** Whether its moves are showing. */
+	expanded: boolean;
+	onToggle: (team: RankedTeam) => void;
 	showBuildDetails?: boolean;
 	/** Nickname per build, keyed by `slotIdentityKey` (species + moves + IVs + level). */
 	nicknames?: Readonly<Record<string, string>>;
@@ -101,84 +160,93 @@ export const TeamCard = ({
 	const { t } = useTranslation(['teams']);
 	const { currentGameLanguage: gl, currentLanguage } = useLanguage();
 	const { moves } = useMoves();
+	const movesId = useId();
 	const showMemberDetails = showBuildDetails || team.addedAt !== undefined;
 
 	// Each number is coloured by how good it is: the Team Score by its tier, the threat score (lower is better) by the tier
 	// its 0–100 reading falls in.
 	const metrics = [
-		{ label: t('teams:top.teamScore'), value: team.score.toFixed(1), tier: team.tier },
 		{
-			label: t('teams:threat.scoreLabel'),
+			label: t('teams:score.heading'),
+			title: t('teams:top.teamScore'),
+			value: team.score.toFixed(1),
+			tier: team.tier,
+		},
+		{
+			label: t('teams:threat.shortLabel'),
+			title: t('teams:threat.scoreLabel'),
 			value: String(team.threatScore),
 			tier: scoreTier(threatPart(team.threatScore)),
 		},
 	];
-
-	// the one the list is ordered by comes first, and is the big one
+	// the one the list is ordered by comes first, and is the one that stands out
 	const ordered = primary === 'score' ? metrics : [...metrics].reverse();
+
+	// Members come in the order they're played: lead, switch, closer.
+	const members = team.members.flatMap((member, place) => {
+		const p = data.gamemaster[member.speciesId];
+		if (!p) return [];
+		const recommended = data.rankList[member.speciesId]?.moveset;
+		return [
+			{
+				key: `${member.speciesId}-${place}`,
+				member,
+				p,
+				role: TEAM_ROLES[place],
+				moves: member.moveset
+					.filter((m) => m !== 'none')
+					.map((id) => ({
+						id,
+						name: translateMoveFromMoveId(id, moves, gl),
+						type: moves[id]?.type,
+						// a build of one's own: the moves outside the recommended set are flagged
+						unusual: showMemberDetails && !!recommended && !recommended.includes(id),
+					})),
+			},
+		];
+	});
+	const typeName = (type: Parameters<typeof typeKey>[0]) =>
+		gameTypeDisplayTranslator(typeKey(type), gl) || typeKey(type);
 
 	// The card is not itself a button: it holds the favorite star, and a button can't hold a button.
 	return (
 		<div
 			className='r-tm-board-card'
-			data-tier={team.tier}
 			data-added={team.addedAt !== undefined ? '' : undefined}
 			data-unrated={team.unrated ? '' : undefined}
 		>
 			<button type='button' className='r-tm-board-open' aria-label={t('teams:top.open')} onClick={() => onOpen(team)} />
-			<span className='r-tm-board-lead'>
-				{/* a favorite has no place in a ranking: just the star (and, below, when it was added) */}
-				{team.addedAt === undefined && (
-					<span className='r-tm-board-rank' data-podium={rank <= 3 ? rank : undefined}>
-						<RankMedal rank={rank} />
-						<span>{ordinal(rank, currentLanguage)}</span>
-						{team.rankChange ? (
-							<span className='r-tm-board-delta' data-dir={team.rankChange > 0 ? 'up' : 'down'}>
-								{team.rankChange > 0 ? '▲' : '▼'}
-								{Math.abs(team.rankChange)}
-							</span>
-						) : null}
-					</span>
-				)}
-				<FavoriteStar league={league} members={team.members} data={data} />
-			</span>
-			{!team.unrated && (
-				// the plate takes the colour of the metric the list is ordered by, not always the team's own tier
-				<span className='r-tm-board-score' data-tier={ordered[0].tier}>
-					{/* both metrics are named; the one the list is ordered by is the big one */}
-					{ordered.map((metric, n) => (
-						<span
-							key={metric.label}
-							className='r-tm-board-metric'
-							data-primary={n === 0 ? '' : undefined}
-							data-tier={metric.tier}
-						>
-							<small>{metric.label}</small>
-							<b>{metric.value}</b>
+			{/* a favorite has no place in a ranking: it says when it was added */}
+			{team.addedAt === undefined ? (
+				<span className='r-tm-board-rank'>
+					<RankMedal rank={rank} />
+					{/* a medal says its place itself */}
+					<span className={rank <= 3 ? 'r-tm-board-unseen' : undefined}>{ordinal(rank, currentLanguage)}</span>
+					{team.rankChange ? (
+						<span className='r-tm-board-delta' data-dir={team.rankChange > 0 ? 'up' : 'down'}>
+							{team.rankChange > 0 ? '▲' : '▼'}
+							{Math.abs(team.rankChange)}
 						</span>
-					))}
+					) : null}
+				</span>
+			) : (
+				<span className='r-tm-board-added'>
+					{t('teams:favorites.added', { date: new Date(team.addedAt).toLocaleDateString(currentLanguage) })}
 				</span>
 			)}
 			<span className='r-tm-board-members'>
-				{team.members.map((member, i) => {
-					const p = data.gamemaster[member.speciesId];
-					if (!p) return null;
-					// Members come in the order they're played: lead, switch, closer.
-					const role = TEAM_ROLES[i];
+				{members.map(({ key, member, p, role, moves: known }, i) => {
 					const marks = markStates(member, standIns);
-					// Custom-build cards show the IVs used for rating and flag moves outside the recommended set.
-					const recommended = data.rankList[member.speciesId]?.moveset;
 					const best = bestIvsFor(data.builder, member.speciesId, LEAGUE_CP[league]);
 					const ivs = member.ivs ?? (best ? [best[1], best[2], best[3]] : undefined);
+					const types = p.types.map(typeName).join(' · ');
+					const name = nicknames?.[slotIdentityKey(member)] ?? cleanName(p.speciesName);
 					return (
-						<Fragment key={`${member.speciesId}-${i}`}>
+						<Fragment key={key}>
 							{i > 0 && (
-								<span className='r-tm-board-member' data-link=''>
-									<svg className='r-tm-board-arrow' viewBox='0 0 40 24' aria-hidden='true'>
-										<path d='M2 12h30M24 4l10 8-10 8' />
-									</svg>
-									<span className='r-tm-board-arrow-placeholder'></span>
-								</span>
+								<svg className='r-tm-board-arrow' viewBox='0 0 24 24' aria-hidden='true'>
+									<path d='m9 5 7 7-7 7' />
+								</svg>
 							)}
 							<span
 								className='r-tm-board-member'
@@ -194,63 +262,93 @@ export const TeamCard = ({
 									{marks.superMega && <SuperMegaMark disabled={marks.superMega === 'off'} />}
 									<SpriteImg pokemon={p} loading='lazy' />
 								</span>
-								<b className='r-tm-board-name'>{nicknames?.[slotIdentityKey(member)] ?? cleanName(p.speciesName)}</b>
-								<span className='r-tm-board-types'>
-									{p.types.map((ty) => (
-										<Fragment key={typeKey(ty)}>
-											{/* the named pill on wide cards, just the type's symbol on narrow ones (see the CSS) */}
-											<TypeChip type={typeKey(ty)} className='r-tm-board-type-pill' />
-											<img
-												className='r-tm-board-type-icon'
-												src={`/images/types/${typeKey(ty)}.png`}
-												alt={gameTypeDisplayTranslator(typeKey(ty), gl) || typeKey(ty)}
-												title={gameTypeDisplayTranslator(typeKey(ty), gl) || typeKey(ty)}
-												width={22}
-												height={22}
-												loading='lazy'
+								<span className='r-tm-board-text'>
+									<b className='r-tm-board-name' title={name}>
+										{name}
+									</b>
+									<span className='r-tm-board-types' title={types}>
+										{types}
+									</span>
+									{showMemberDetails && ivs && (
+										<span className='r-tm-board-build'>
+											<MemberBuild
+												pokemon={p}
+												member={member}
+												ivs={ivs}
+												cpCap={LEAGUE_CP[league]}
+												title={t('teams:builder.ivs')}
 											/>
-										</Fragment>
-									))}
-								</span>
-								{showMemberDetails && ivs && (
-									<MemberBuild
-										pokemon={p}
-										member={member}
-										ivs={ivs}
-										cpCap={LEAGUE_CP[league]}
-										title={t('teams:builder.ivs')}
-									/>
-								)}
-								<span className='r-tm-board-moves'>
-									{member.moveset
-										.filter((m) => m !== 'none')
-										.map((m) => (
-											<span key={m}>
-												{/* the warning comes first, so an ellipsis can't hide it */}
-												{showMemberDetails && recommended && !recommended.includes(m) && <NotRecommendedMark />}
-												{translateMoveFromMoveId(m, moves, gl)}
-											</span>
-										))}
+											{/* folded away, the moves still say that there is something about them */}
+											{!expanded && known.some((move) => move.unusual) && <NotRecommendedMark />}
+										</span>
+									)}
 								</span>
 							</span>
 						</Fragment>
 					);
 				})}
 			</span>
-			{team.addedAt !== undefined && (
-				<span className='r-tm-board-added'>
-					{t('teams:favorites.added', { date: new Date(team.addedAt).toLocaleDateString(currentLanguage) })}
+			{!team.unrated && (
+				<span className='r-tm-board-score'>
+					{ordered.map((metric, n) => (
+						<span
+							key={metric.label}
+							className='r-tm-board-metric'
+							data-primary={n === 0 ? '' : undefined}
+							data-tier={metric.tier}
+							title={metric.title}
+						>
+							<small>{metric.label}</small>
+							<b>{metric.value}</b>
+						</span>
+					))}
 				</span>
+			)}
+			<span className='r-tm-board-acts'>
+				<FavoriteStar league={league} members={team.members} data={data} />
+				<button
+					type='button'
+					className='r-tm-board-more'
+					aria-expanded={expanded}
+					aria-controls={movesId}
+					aria-label={t('teams:builder.moveListAria')}
+					title={t('teams:builder.moveListAria')}
+					onClick={() => onToggle(team)}
+				>
+					<svg viewBox='0 0 24 24' aria-hidden='true'>
+						<path d='m6 9.5 6 6 6-6' />
+					</svg>
+				</button>
+			</span>
+			{expanded && (
+				<div className='r-tm-board-moves' id={movesId}>
+					{members.map(({ key, moves: known }) => (
+						<ul key={key}>
+							{known.map(({ id, name, type, unusual }) => (
+								<li key={id} style={type ? { ['--tc' as string]: typeVar(type) } : undefined}>
+									{type && (
+										<img
+											src={`/images/types/${typeKey(type)}.png`}
+											alt={typeName(type)}
+											width={16}
+											height={16}
+											loading='lazy'
+										/>
+									)}
+									<span>{name}</span>
+									{unusual && <NotRecommendedMark />}
+								</li>
+							))}
+						</ul>
+					))}
+				</div>
 			)}
 		</div>
 	);
 };
 
 /**
- * A list of rated teams as cards — the best teams, and the favorites, are both drawn by this. A card shows the
- * position in the list, the two scores (the metric the list is ordered by is the big one), the three Pokémon in
- * play order with their types and moves, and the favorite star; the whole card opens the team in the
- * builder.
+ * A short list of rated teams as cards: the favorites. The whole card opens the team in the builder.
  */
 export const TeamCards = ({
 	teams,
@@ -266,19 +364,31 @@ export const TeamCards = ({
 	/** Which score is the big one. */
 	primary: 'score' | 'threat';
 	onOpen: (team: RankedTeam) => void;
-}) => (
-	<ol className='r-tm-board-list'>
-		{teams.map((team, index) => (
-			<li key={teamKey(team)} style={{ ['--i' as string]: Math.min(index, 12) }}>
-				<TeamCard team={team} rank={index + 1} league={league} data={data} primary={primary} onOpen={onOpen} />
-			</li>
-		))}
-	</ol>
-);
+}) => {
+	const { isOpen, toggle } = useOpenTeams();
+	return (
+		<ol className='r-tm-board-list'>
+			{teams.map((team, index) => (
+				<li key={teamKey(team)} style={{ ['--i' as string]: Math.min(index, 12) }}>
+					<TeamCard
+						team={team}
+						rank={index + 1}
+						league={league}
+						data={data}
+						primary={primary}
+						onOpen={onOpen}
+						expanded={isOpen(team)}
+						onToggle={toggle}
+					/>
+				</li>
+			))}
+		</ol>
+	);
+};
 
 /**
  * The same cards for a list too long to mount at once: only the cards near the viewport exist. Each card is
- * measured since its height depends on how its names and moves wrap. `items` carry each team's real rank.
+ * measured, since its height depends on the width and on whether its moves show. `items` carry each team's real rank.
  */
 export const VirtualTeamCards = ({
 	items,
@@ -300,6 +410,7 @@ export const VirtualTeamCards = ({
 	nicknames?: Readonly<Record<string, string>>;
 	standIns?: StandInIdentities;
 }) => {
+	const { isOpen, toggle } = useOpenTeams();
 	const listRef = useRef<HTMLDivElement>(null);
 	const [scrollMargin, setScrollMargin] = useState(0);
 
@@ -320,10 +431,11 @@ export const VirtualTeamCards = ({
 
 	const virt = useWindowVirtualizer({
 		count: items.length,
-		estimateSize: () => 130,
-		overscan: 6,
+		// a line on a wide page, two on a narrow one (see the container queries of the card)
+		estimateSize: () => ((listRef.current?.clientWidth ?? 0) >= 880 ? 66 : 138),
+		overscan: 8,
 		scrollMargin,
-		gap: 12,
+		gap: 8,
 	});
 
 	return (
@@ -350,6 +462,8 @@ export const VirtualTeamCards = ({
 								data={data}
 								primary={primary}
 								onOpen={onOpen}
+								expanded={isOpen(item.team)}
+								onToggle={toggle}
 								showBuildDetails={showBuildDetails}
 								{...(nicknames ? { nicknames } : {})}
 								{...(standIns ? { standIns } : {})}

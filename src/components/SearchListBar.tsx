@@ -15,6 +15,7 @@ export const SearchListBar = ({
 	onClear,
 	label,
 	above,
+	columns,
 	children,
 }: {
 	value: string;
@@ -26,6 +27,8 @@ export const SearchListBar = ({
 	label: ReactNode;
 	/** Something that sticks along with the header, above the search box (the league picker). */
 	above?: ReactNode;
+	/** The names of the list's columns, right over it. */
+	columns?: ReactNode;
 	/** The sort chip, shown on the right of the rule. */
 	children?: ReactNode;
 }) => (
@@ -39,5 +42,6 @@ export const SearchListBar = ({
 			onClear={onClear}
 		/>
 		<ListBar label={label}>{children}</ListBar>
+		{columns}
 	</div>
 );

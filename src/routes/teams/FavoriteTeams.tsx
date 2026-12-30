@@ -9,7 +9,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useFavoriteTeams } from '../../lib/favorite-teams';
 import { cleanName } from '../../lib/format';
 import { type ScoreParts, scoreTier, teamScore, threatPart } from '../../lib/team-analysis';
-import { TeamCards } from './TeamCards';
+import { TeamCards, TeamColumns } from './TeamCards';
 import { analyzeTeam } from './useTeamAnalysis';
 import { type TeamsData, useSimContext, useTeamEvaluations } from './useTeamsData';
 
@@ -172,6 +172,12 @@ export const FavoriteTeams = ({
 				clearAriaLabel={t('components:searchBox.clearAriaLabel')}
 				onClear={() => setSearch('')}
 				label={`${t('common:nav.teams.label')}: ${rated.pending > 0 ? '…' : teams.length}`}
+				columns={
+					rated.pending === 0 &&
+					teams.length > 0 && (
+						<TeamColumns primary={effectiveSort === 'threat' ? 'threat' : 'score'} favorites unrated={!autoRate} />
+					)
+				}
 			>
 				{autoRate && (
 					<SortBar

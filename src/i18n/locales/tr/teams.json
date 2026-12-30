@@ -281,7 +281,7 @@
 			"summary": "Bu sayılar ne anlama geliyor?",
 			"teamScore": "Genel değerlendirme, 0–100, yüksek olan daha iyi. Altı parçanın ağırlıklı karışımı: tehdit kapsamı %{{threat}}, savunma tipleri %{{defense}}, saldırı tipleri %{{offense}}, dayanıklılık %{{bulk}}, güvenlik %{{safety}} ve tutarlılık %{{consistency}}.",
 			"threat": "PvPoke'un, takımın ligin en tehlikeli altı karşı seçimine ne kadar açık olduğunu ölçen değeri; 0 ve 1 kalkanlı simüle edilmiş savaşlardan hesaplanır. Düşük olan daha iyi.",
-			"order": "Oklar oynama sırasını gösterir: önce açılış, sonra güvenli geçiş, sonra kapanış. Rol puanları toplamı en yüksek olan sırayı seçiyoruz."
+			"order": "Soldan sağa, oynama sırasıyla: önce açılış, sonra güvenli geçiş, sonra kapanış. Rol puanları toplamı en yüksek olan sırayı seçiyoruz."
 		}
 	},
 	"collection": {

@@ -3,9 +3,56 @@ import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import backViews from '../../lib/battle-stage/back-views.json';
 import { artOf } from '../../lib/battle-stage/forms';
 import { lerp, makeCanvas } from '../../lib/battle-stage/paint';
+import { type Camera, paintPark, type ParkArt } from '../../lib/battle-stage/stadium';
 import type { Sprite, StageArt } from '../../lib/battle-stage/stage';
 
 /** The pictures the battle stage is painted with. */
+
+let line: Promise<unknown> = Promise.resolve();
+/** Paints something when its turn comes: between two of them the page gets to answer to the player. */
+export const inTurn = <T>(paint: () => T): Promise<T> => {
+	const turn = line.then(() => new Promise((resolve) => window.setTimeout(resolve))).then(paint);
+	line = turn.catch(() => undefined);
+	return turn;
+};
+
+/** The park as it was last painted: it is the same in every battle, and in two sizes at most, that of the lobby and that of the battle. */
+const parks = new Map<string, HTMLCanvasElement>();
+const PARKS = 4;
+const parkOf = (height: number, scale: number, camera: Camera, art: ParkArt) => {
+	const key = [height, scale, camera, !!art.park, !!art.clouds].join('|');
+	const park = parks.get(key) ?? paintPark(height, scale, camera, art);
+	parks.delete(key);
+	parks.set(key, park);
+	if (parks.size > PARKS) parks.delete(parks.keys().next().value!);
+	return park;
+};
+/** What is in of the pictures the park is made of. */
+let parkArt: ParkArt = {};
+/** The park for both cameras, each painted when it is first looked at. */
+export const parksFor = (height: number, scale: number, art = parkArt): Record<Camera, HTMLCanvasElement> => {
+	const painted: Partial<Record<Camera, HTMLCanvasElement>> = {};
+	return {
+		get field() {
+			return (painted.field ??= parkOf(height, scale, 'field', art));
+		},
+		get close() {
+			return (painted.close ??= parkOf(height, scale, 'close', art));
+		},
+	};
+};
+
+const icons = new Map<string, HTMLCanvasElement>();
+/** The icon of a type in white or in the dark of the buttons, once it is in. */
+export const typeIcon = (type: string, tone: 'white' | 'dark') => icons.get(`${tone}|${type}`);
+export const loadTypeIcon = async (type: string) => {
+	const image = await loadImage(`/images/types/${type}.png`);
+	if (!image || icons.has(`dark|${type}`)) return;
+	await inTurn(() => {
+		icons.set(`white|${type}`, silhouette(image, '#ffffff'));
+		icons.set(`dark|${type}`, silhouette(image, '#141a30'));
+	});
+};
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
 /** A picture, loaded once; `undefined` when it can't be. */
@@ -65,13 +112,21 @@ const recolor = (image: CanvasImageSource, w: number, h: number, color: string, 
 	return canvas;
 };
 /** The shape of a picture in one colour. */
-export const silhouette = (image: HTMLImageElement, color: string) =>
+const silhouette = (image: HTMLImageElement, color: string) =>
 	recolor(image, image.naturalWidth, image.naturalHeight, color, 'source-in');
+
+/** A canvas to read the pixels of. It is kept in memory: fetching them back from the graphics card holds up the page. */
+const makeReadable = (w: number, h: number) => {
+	const canvas = document.createElement('canvas');
+	canvas.width = w;
+	canvas.height = h;
+	return canvas.getContext('2d', { willReadFrequently: true })!;
+};
 
 /** Where the Pokémon is in its picture, or `undefined` when the browser won't let its pixels be read (the official artwork's). */
 const boundsOf = (image: HTMLImageElement) => {
 	const { naturalWidth: w, naturalHeight: h } = image;
-	const [, ctx] = makeCanvas(w, h);
+	const ctx = makeReadable(w, h);
 	ctx.drawImage(image, 0, 0);
 	try {
 		const { data } = ctx.getImageData(0, 0, w, h);
@@ -93,13 +148,15 @@ const boundsOf = (image: HTMLImageElement) => {
 
 /** What is higher than this above our Pokémon's feet, 1 being the size of its picture, is as high up on the screen as the opponent. */
 const OPPONENT = 0.65;
+/** Draws a picture as wide and high as it is told. */
+type Paint = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 /** How far to the right the part of a picture above a line comes, as a share of its width; the line is a share of its height. */
-const reachOf = (picture: HTMLCanvasElement, line: number): number => {
+const reachOf = (paint: Paint, line: number): number => {
 	const size = 48;
 	const rows = Math.floor(line * size);
 	if (rows <= 0) return 0;
-	const [, ctx] = makeCanvas(size, size);
-	ctx.drawImage(picture, 0, 0, size, size);
+	const ctx = makeReadable(size, size);
+	paint(ctx, size, size);
 	try {
 		const { data } = ctx.getImageData(0, 0, size, rows);
 		let right = 0;
@@ -136,14 +193,17 @@ export const makeSprite = (image: HTMLImageElement, px: number, behind?: Back, f
 	}
 	if (first && !back) [w, h] = [bw * first.zoom, bh * first.zoom];
 	const zoom = h / bh;
-	const [canvas, ctx] = makeCanvas(w * px, h * px);
-	ctx.imageSmoothingQuality = 'high';
-	if (behind?.turned) {
-		ctx.translate(canvas.width, 0);
-		ctx.scale(-1, 1);
-	}
-	if (back) ctx.drawImage(back, 0, 0, canvas.width, canvas.height);
-	else ctx.drawImage(image, box.left, box.top, bw, bh, 0, 0, canvas.width, canvas.height);
+	const [canvas, context] = makeCanvas(w * px, h * px);
+	const paint: Paint = (ctx, width, height) => {
+		ctx.imageSmoothingQuality = 'high';
+		if (behind?.turned) {
+			ctx.translate(width, 0);
+			ctx.scale(-1, 1);
+		}
+		if (back) ctx.drawImage(back, 0, 0, width, height);
+		else ctx.drawImage(image, box.left, box.top, bw, bh, 0, 0, width, height);
+	};
+	paint(context, canvas.width, canvas.height);
 	const white = recolor(canvas, canvas.width, canvas.height, '#ffffff', 'source-in');
 	return {
 		image: canvas,
@@ -153,7 +213,7 @@ export const makeSprite = (image: HTMLImageElement, px: number, behind?: Back, f
 		hover: gap > 0.07 ? Math.min(gap, 0.3) : 0,
 		zoom,
 		mid: ((box.left + box.right) / 2 - naturalWidth / 2) * zoom * (behind?.turned ? -1 : 1),
-		...(behind && { reach: reachOf(canvas, 1 - OPPONENT / h) }),
+		...(behind && { reach: reachOf(paint, 1 - OPPONENT / h) }),
 	};
 };
 
@@ -161,17 +221,21 @@ const TRAINERS = ['candela', 'blanche', 'spark'] as const;
 /** How much narrower a trainer is than their picture, which is stretched to a square. */
 const TRAINER_RATIO = 0.74;
 
+const usedUp = new Map<HTMLImageElement, HTMLCanvasElement>();
 /** The game's own pictures of its battles; `rival` is anything that tells one opponent from another. */
-export const loadStageArt = async (
-	rival: string
-): Promise<StageArt & { park?: HTMLImageElement; clouds?: HTMLImageElement }> => {
+export const loadStageArt = async (rival: string): Promise<StageArt> => {
 	const who = TRAINERS[Array.from(rival).reduce((sum, c) => sum + c.charCodeAt(0), 0) % TRAINERS.length];
 	const names = ['shield', 'ball', 'run', 'park', 'clouds', who];
 	const [shield, ball, run, park, clouds, trainer] = await Promise.all(
 		names.map((name) => loadImage(`/images/battle/${name}.webp`))
 	);
-	const used = (image: HTMLImageElement | undefined, color: string) =>
-		image && recolor(image, image.naturalWidth, image.naturalHeight, color, 'source-atop');
+	parkArt = { park, clouds };
+	const used = (image: HTMLImageElement | undefined, color: string) => {
+		if (!image) return undefined;
+		const canvas = usedUp.get(image) ?? recolor(image, image.naturalWidth, image.naturalHeight, color, 'source-atop');
+		usedUp.set(image, canvas);
+		return canvas;
+	};
 	// the dark stays inside the shape it is put over
 	return {
 		shield,
@@ -179,8 +243,6 @@ export const loadStageArt = async (
 		ball,
 		ballOut: used(ball, 'rgb(98 108 132 / 0.82)'),
 		run,
-		...(park && { park }),
-		...(clouds && { clouds }),
 		trainer: trainer && {
 			image: trainer,
 			ratio: (trainer.naturalWidth / trainer.naturalHeight) * TRAINER_RATIO,

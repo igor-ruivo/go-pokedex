@@ -61,7 +61,7 @@ export const useTeamsData = (league: TeamLeague): TeamsData => {
 	);
 };
 
-const speciesInfoOf = (p: IGamemasterPokemon): SpeciesInfo => ({
+export const speciesInfoOf = (p: IGamemasterPokemon): SpeciesInfo => ({
 	speciesId: p.speciesId,
 	speciesName: p.speciesName,
 	dex: p.dex,
@@ -215,7 +215,7 @@ export const useRivals = (
 	team: ReadonlyArray<TeamSlotDescriptor>,
 	enabled: boolean
 ) => {
-	const ranking = useTeamRanking().data;
+	const ranking = useTeamRanking({ later: true }).data;
 	const best = ranking?.leagues[league]?.byScore;
 	return useQuery<RivalResults>({
 		// the order they are played in matters here

@@ -11,9 +11,13 @@ export const useTeamBuilderData = () =>
 		queryFn: ({ signal }) => fetchJson<TeamBuilderData>(teamBuilderUrl, signal),
 	});
 
-/** The best teams per league, rated daily by this repo's "Team Ranking" workflow — see `team-ranking.json`. */
-export const useTeamRanking = () =>
+/**
+ * The best teams per league, rated daily by this repo's "Team Ranking" workflow — see `team-ranking.json`. A big file: `later` is for a
+ * page that is complete without it, which then isn't kept waiting for it when the site opens.
+ */
+export const useTeamRanking = ({ later = false }: { later?: boolean } = {}) =>
 	useQuery({
 		queryKey: ['team-ranking'],
 		queryFn: ({ signal }) => fetchJson<TeamRanking>(teamRankingUrl, signal),
+		meta: { later },
 	});

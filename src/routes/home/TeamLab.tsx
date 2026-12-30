@@ -132,7 +132,7 @@ const TeamView = ({
  * for anyone who asked for less motion.
  */
 const FeaturedTeam = () => {
-	const ranking = useTeamRanking();
+	const ranking = useTeamRanking({ later: true });
 	const { gamemasterPokemon, fetchCompleted: pokemonFetchCompleted } = usePokemon();
 	// a team draws its Pokémon and names its league (a cup only by its definition), so none is picked before both are in
 	const { fetchCompleted: leaguesFetchCompleted } = useLeagueDefinitions();

@@ -21,3 +21,38 @@ html[data-theme='light'] {
 body {
 	background: transparent;
 }
+
+/* The first thing there is to see: our logo drawing itself, as everywhere else something loads (`.r-spinner`), until the app has
+   a complete page to show and lifts `data-booting` (index.html, useStartupLogo.ts). It is here, in the small stylesheet every page starts with, and the picture is
+   small enough for Vite to put it inside, so nothing else has to be downloaded for it. */
+html[data-booting] body::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	background: url('./assets/loading.svg') center / min(48vw, 208px) auto no-repeat;
+	/* index.html says when; the pages saved before it did (scripts/prerender.mjs) leave a page that is about to be there the time for it */
+	animation: logo-in 0.2s var(--logo-after, 0.5s) both;
+}
+/* until then there is nothing to paint, and a browser may go on showing the page that is being reloaded */
+@keyframes logo-in {
+	from {
+		visibility: hidden;
+		opacity: 0;
+	}
+}
+
+/* What the top of the screen keeps for itself (the clock, the camera): everything that reaches it starts this far down. */
+:root {
+	--safe-top: env(safe-area-inset-top, 0px);
+}
+/* An iPhone's Home Screen icon that was added while the page still asked to run under the clock (`black-translucent`, see index.html)
+   goes on doing so until it is added again. There iOS 26 blurs the page some 35pt further down than the clock, whatever the page does, so
+   it starts under that too. Not on iOS 27.3 (told by `corner-shape`, new in it), where Apple fixed it, nor for newer icons: they start
+   under the clock, so their inset is 0. */
+@supports (-webkit-touch-callout: none) and (text-wrap-style: pretty) and (not (corner-shape: round)) {
+	@media (display-mode: standalone) and (max-width: 599px) {
+		:root {
+			--safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 32px));
+		}
+	}
+}

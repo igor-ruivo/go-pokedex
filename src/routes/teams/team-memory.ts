@@ -1,5 +1,6 @@
 import { isTeamLeague, type TeamLeague } from '../../DTOs/ITeamBuilder';
 import { DEFAULT_SHIELDS, encodeShields, LINEUP_SIZE } from '../../lib/battle-link';
+import { ConfigKeys, readPersistentValue, writePersistentValue } from '../../utils/persistent-configs-handler';
 
 /**
  * The last team picked, remembered for the browser tab's session (sessionStorage): leave the Teams page and come
@@ -42,10 +43,12 @@ export const lastTeamLeague = (): TeamLeague | undefined => read().league;
 /** The team last picked in `league` (an `encodeTeam` string), if any. */
 export const lastTeamFor = (league: TeamLeague): string | undefined => read().teams[league];
 
+const isWhole = (encoded: string) => encoded.split(',').filter(Boolean).length === LINEUP_SIZE;
+
 export const rememberTeam = (league: TeamLeague, encoded: string) => {
 	// a whole team is also the one to fight with next, whichever way the player gets to the battle
 	const lineup = lastLineups.get(league);
-	if (lineup && encoded.split(',').length === LINEUP_SIZE) lastLineups.set(league, { ...lineup, a: encoded });
+	if (lineup && isWhole(encoded)) lastLineups.set(league, { ...lineup, a: encoded });
 	const memory = read();
 	if (memory.teams[league] === encoded && memory.league === league) return;
 	write({ league, teams: { ...memory.teams, [league]: encoded } });
@@ -61,15 +64,41 @@ export const forgetTeam = (league: TeamLeague) => {
 
 /**
  * The teams last seen in each league's battle of three against three, for as long as the site stays open, and whether the opponent was
- * kept a secret.
+ * kept a secret. The player's own (`a`) can have places nobody was picked for yet.
  */
-export const lastLineups = new Map<TeamLeague, { a: string; b: string | null; s: string; hidden: boolean }>();
+export const lastLineups = new Map<TeamLeague, { a: string | null; b: string | null; s: string; hidden: boolean }>();
 
 /**
- * The team to go on with in the builder after a battle, where it isn't the one that is there already: with nothing in the builder, the
- * one that was given to the player to fight with.
+ * Who the player last fought with in each league, a team and a Pokémon on its own: kept in the browser for good, to go on with on the next
+ * visit. Nothing else is ever put on the player's side for them.
  */
-export const builtFrom = (league: TeamLeague): string | undefined => lastTeamFor(league) ?? lastLineups.get(league)?.a;
+type Fought = Partial<Record<TeamLeague, { team?: string; single?: string }>>;
+export const parseFought = (raw: string | null): Fought => {
+	try {
+		const parsed = JSON.parse(raw ?? '') as unknown;
+		return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Fought) : {};
+	} catch {
+		return {};
+	}
+};
+export const lastFought = (league: TeamLeague, format: 'team' | 'single'): string | undefined => {
+	const encoded: unknown = parseFought(readPersistentValue(ConfigKeys.LastFought))[league]?.[format];
+	return typeof encoded === 'string' ? encoded : undefined;
+};
+export const rememberFought = (league: TeamLeague, format: 'team' | 'single', encoded: string) => {
+	if (lastFought(league, format) === encoded) return;
+	const all = parseFought(readPersistentValue(ConfigKeys.LastFought));
+	writePersistentValue(
+		ConfigKeys.LastFought,
+		JSON.stringify({ ...all, [league]: { ...all[league], [format]: encoded } })
+	);
+};
+
+/** The team to go on with in the builder after a battle: its own, or else the one the player had there. */
+export const builtFrom = (league: TeamLeague): string | undefined => {
+	const fought = lastLineups.get(league)?.a;
+	return lastTeamFor(league) ?? (fought && isWhole(fought) ? fought : undefined);
+};
 
 /** The battle of a team (an `encodeTeam` string), as a link: against whoever was there last, under the same rules. */
 export const battleWith = (league: TeamLeague, team: string): string => {

@@ -3,30 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
 import type { TeamLeague } from '../../DTOs/ITeamBuilder';
+import type { Sides } from '../../lib/battle-jobs';
 import {
 	decodeFighter,
 	decodeShields,
+	DEFAULT_SHIELDS,
 	defaultFighter,
+	drawLineup,
 	encodeFighter,
 	encodeShields,
 	recommendedFighter,
 } from '../../lib/battle-link';
-import {
-	matchupReport,
-	recordBattle,
-	SHIELD_COUNTS,
-	shieldMatrix,
-	type Shields,
-	type SideReport,
-	type Winner,
-} from '../../lib/battle-sim';
-import { Duel } from '../../lib/battle-stage/duel';
+import { matchupReport, SHIELD_COUNTS, type Shields, type SideReport, type Winner } from '../../lib/battle-sim';
+import { Duel, lineUp } from '../../lib/battle-stage/duel';
 import { cleanName } from '../../lib/format';
 import { LEAGUE_CP } from '../../lib/league-caps';
 import type { SimContext } from '../../lib/pvp-sim/types';
 import { type TeamSlotDescriptor, withMove } from '../../lib/team-analysis';
 import { applyBuild, type BuildChange } from '../../lib/team-build';
 import {
+	ActionButton,
 	BattleSide,
 	CopyLink,
 	type Fighter,
@@ -35,19 +31,26 @@ import {
 	OutcomeGrid,
 	plainName,
 	ShieldPips,
+	ShuffleIcon,
+	SwapIcon,
 } from './battle-parts';
 import { useBattleRecord } from './battle-record';
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleStage } from './BattleStage';
 import { PhoneFrame } from './PhoneFrame';
+import { SavedPokemon } from './SavedPokemon';
+import { lastFought, rememberFought } from './team-memory';
 import { TeamBattleView } from './TeamBattleView';
 import { SlotPicker, TeamMemberEditor } from './TeamStage';
+import { useArena, useBattleJob } from './useBattles';
 import { buildRulesOf, useFighters } from './useFighters';
 import { analyzeTeam } from './useTeamAnalysis';
 import type { TeamsData } from './useTeamsData';
 
 type Side = 0 | 1;
 type Slots = readonly [TeamSlotDescriptor, TeamSlotDescriptor];
+/** The player's own is still to be picked. */
+type OpenSlots = readonly [TeamSlotDescriptor | undefined, TeamSlotDescriptor];
 
 export interface BattleViewProps {
 	league: TeamLeague;
@@ -117,19 +120,21 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 
 	const cpCap = LEAGUE_CP[league];
 
-	// A link that names nobody goes back to the battle last looked at in this league.
-	const remembered = params.has('a') || params.has('b') ? undefined : lastBattles.get(league);
-	const rawA = params.get('a') ?? remembered?.a ?? null;
+	// A link that names nobody goes back to the battle last looked at in this league, or to the player's own Pokémon of their last visit.
+	// Nobody else is put on their side for them.
+	const lastOwn = lastFought(league, 'single');
+	const before = lastBattles.get(league) ?? (lastOwn ? { a: lastOwn, b: null, s: null } : undefined);
+	const remembered = params.has('a') || params.has('b') ? undefined : before;
+	const rawA = params.get('a') ?? before?.a ?? null;
 	const rawB = params.get('b') ?? remembered?.b ?? null;
 	const rawShields = params.get('s') ?? remembered?.s ?? null;
 
-	const slots = useMemo((): Slots | undefined => {
-		const givenA = decodeFighter(rawA, data);
-		const givenB = decodeFighter(rawB, data);
-		const a = givenA ?? defaultFighter(data, givenB?.speciesId);
-		const b = givenB ?? defaultFighter(data, a?.speciesId);
-		return a && b ? [a, b] : undefined;
+	const open = useMemo((): OpenSlots | undefined => {
+		const a = decodeFighter(rawA, data);
+		const b = decodeFighter(rawB, data) ?? defaultFighter(data, a?.speciesId);
+		return b && [a, b];
 	}, [rawA, rawB, data]);
+	const slots = useMemo((): Slots | undefined => (open?.[0] ? [open[0], open[1]] : undefined), [open]);
 	const shields = useMemo(() => decodeShields(rawShields), [rawShields]);
 
 	// …and says so in the address, so that everything else that reads it (the league picker) finds the two Pokémon there.
@@ -147,76 +152,95 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 	useEffect(() => {
 		if (rawA || rawB) lastBattles.set(league, { a: rawA, b: rawB, s: rawShields });
 	}, [league, rawA, rawB, rawShields]);
+	useEffect(() => {
+		if (slots) rememberFought(league, 'single', encodeFighter(slots[0]));
+	}, [league, slots]);
 
 	const members = useMemo(
-		() => slots?.map((slot) => analyzeTeam(league, ctx, data, [slot])?.members[0]),
-		[league, ctx, data, slots]
+		() => open?.map((slot) => slot && analyzeTeam(league, ctx, data, [slot])?.members[0]),
+		[league, ctx, data, open]
 	);
 	const over = members?.filter((m) => m && m.stats.cp > cpCap) ?? [];
 	const fits = !!slots && over.length === 0;
-	const matrix = useMemo(() => (fits ? shieldMatrix(ctx, slots) : undefined), [ctx, slots, fits]);
 	const report = useMemo(() => (fits ? matchupReport(ctx, slots) : undefined), [ctx, slots, fits]);
-	const battle = useMemo(() => (fits ? recordBattle(ctx, slots, shields) : undefined), [ctx, slots, fits, shields]);
+	const sides = useMemo((): Sides | undefined => (fits ? [[slots[0]], [slots[1]]] : undefined), [slots, fits]);
+	const begun = useMemo(() => sides && lineUp(ctx, sides, shields), [ctx, sides, shields]);
+	const game = { league, data, ctx };
+	const battle = useBattleJob('single', game, sides, shields);
+	const matrix = useBattleJob('scenarios', game, sides, DEFAULT_SHIELDS);
+	const log = battle?.log ?? begun;
 
-	if (!slots) return null;
+	if (!open) return null;
 
-	const linkTo = (who: Slots, with_: Shields) =>
+	const linkTo = (who: OpenSlots, with_: Shields) =>
 		new URLSearchParams({
 			league,
 			vs: '1',
-			a: encodeFighter(who[0]),
+			...(who[0] ? { a: encodeFighter(who[0]) } : {}),
 			b: encodeFighter(who[1]),
 			s: encodeShields(with_),
 		});
-	const save = (next: Slots, nextShields = shields) =>
+	const save = (next: OpenSlots, nextShields = shields) =>
 		setParams(linkTo(next, nextShields), { replace: true, preventScrollReset: true });
-	const setSlot = (side: Side, slot: TeamSlotDescriptor) => save(side === 0 ? [slot, slots[1]] : [slots[0], slot]);
+	const setSlot = (side: Side, slot: TeamSlotDescriptor) => save(side === 0 ? [slot, open[1]] : [open[0], slot]);
 	const setBuild = (side: Side, build: BuildChange): boolean => {
-		const next = applyBuild([slots[side]], 0, build, buildRulesOf(data, cpCap));
+		const slot = open[side];
+		const next = slot && applyBuild([slot], 0, build, buildRulesOf(data, cpCap));
 		if (!next) return false;
 		setSlot(side, next[0]);
 		return true;
 	};
 
-	const fighters: readonly [Fighter, Fighter] = [
-		fighterOf(slots[0], members?.[0]?.stats.cp ?? 0),
-		fighterOf(slots[1], members?.[1]?.stats.cp ?? 0),
-	];
+	const rival = fighterOf(open[1], members?.[1]?.stats.cp ?? 0);
+	const own = open[0] && fighterOf(open[0], members?.[0]?.stats.cp ?? 0);
+	const fighters: readonly [Fighter, Fighter] | undefined = own && [own, rival];
 
 	const wonByFirst = matrix?.flat().filter((o) => o.winner === 0).length ?? 0;
 	const winner = battle?.outcome.winner ?? null;
 	/** By PvPoke's own rules. */
 	const rated = matrix?.[shields[0]][shields[1]];
-	const twins = fighters[0].name === fighters[1].name;
-	const result =
-		winner === null
-			? t('battle:draw')
-			: !twins
-				? t('battle:wins', { name: plainName(fighters[winner]) })
-				: winner === 0
-					? t('battle:report.winsYours', { name: plainName(fighters[0]) })
-					: t('battle:report.winsRival', { name: plainName(fighters[1]) });
+	const twins = own?.name === rival.name;
+	const result = !fighters
+		? ''
+		: !battle
+			? // about as long as what it will be
+				t('battle:wins', { name: plainName(fighters[0]) })
+			: winner === null
+				? t('battle:draw')
+				: !twins
+					? t('battle:wins', { name: plainName(fighters[winner]) })
+					: winner === 0
+						? t('battle:report.winsYours', { name: plainName(fighters[0]) })
+						: t('battle:report.winsRival', { name: plainName(fighters[1]) });
 
+	const saved = { ...game, fighterOf };
 	const titles = [t('battle:yourPokemon'), t('battle:team.rival')] as const;
 	const lobby: Lobby = {
 		league,
 		leagueLabel,
 		sides: [
-			{ title: titles[0], fighters: [fighters[0]], shields: shields[0], onPick: () => setPickerFor(0) },
-			{ title: titles[1], fighters: [fighters[1]], shields: shields[1], onPick: () => setPickerFor(1) },
+			{
+				title: titles[0],
+				note: own ? undefined : t('teams:picker.title'),
+				fighters: [own],
+				shields: shields[0],
+				onPick: () => setPickerFor(0),
+			},
+			{ title: titles[1], fighters: [rival], shields: shields[1], onPick: () => setPickerFor(1) },
 		],
 	};
 
 	return (
 		<>
 			<div className='r-bt'>
-				{battle ? (
+				{log && slots && sides && fighters ? (
 					<BattleStage
 						// another battle starts from its own beginning, not from where the last one was left
 						key={`${slots.map(encodeFighter).join('|')}|${encodeShields(shields)}`}
-						battle={{ log: battle.log, winner, result }}
+						battle={{ log, winner, result }}
+						pending={!battle}
 						onPlayed={onPlayed}
-						newDuel={() => new Duel(ctx, [[slots[0]], [slots[1]]], shields)}
+						newDuel={() => new Duel(ctx, sides, shields)}
 						teams={[[fighters[0]], [fighters[1]]]}
 						gamemaster={data.gamemaster}
 						moveName={moveName}
@@ -254,15 +278,36 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 						title={titles[side]}
 						action={
 							side === 0 ? (
-								<CopyLink search={() => linkTo(slots, shields)} />
+								<span className='r-bt-acts'>
+									<SavedPokemon
+										{...saved}
+										compact
+										team={[open[0]]}
+										place={0}
+										onTeam={([slot]) => {
+											if (slot) setSlot(0, slot);
+										}}
+									/>
+									<ActionButton
+										label={t('battle:team.randomSlot')}
+										onClick={() => {
+											const drawn = drawLineup(data, Math.random)?.find((s) => s.speciesId !== open[0]?.speciesId);
+											if (drawn) setSlot(0, drawn);
+										}}
+									>
+										<ShuffleIcon />
+									</ActionButton>
+									{slots && <CopyLink search={() => linkTo(slots, shields)} />}
+								</span>
 							) : (
-								<button
-									type='button'
-									className='r-tm-btn r-tm-btn--ghost'
-									onClick={() => save([slots[1], slots[0]], [shields[1], shields[0]])}
-								>
-									{t('battle:swap')}
-								</button>
+								slots && (
+									<ActionButton
+										label={t('battle:swap')}
+										onClick={() => save([slots[1], slots[0]], [shields[1], shields[0]])}
+									>
+										<SwapIcon />
+									</ActionButton>
+								)
 							)
 						}
 						after={
@@ -277,20 +322,21 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 						<TeamMemberEditor
 							index={side}
 							member={members?.[side]}
-							pokemon={fighters[side].pokemon}
+							pokemon={(side === 0 ? own : rival)?.pokemon}
 							data={data}
 							role={undefined}
 							cpCap={cpCap}
 							onChangePokemon={() => setPickerFor(side)}
-							onMove={(moveIndex, moveId) =>
-								setSlot(side, { ...slots[side], moveset: withMove(slots[side].moveset, moveIndex, moveId) })
-							}
+							onMove={(moveIndex, moveId) => {
+								const slot = open[side];
+								if (slot) setSlot(side, { ...slot, moveset: withMove(slot.moveset, moveIndex, moveId) });
+							}}
 							onBuild={(_, build) => setBuild(side, build)}
 						/>
 					</BattleSide>
 				))}
 
-				{matrix && report && (
+				{report && slots && fighters && (
 					<div className='r-bt-more'>
 						<section className='r-tm-panel r-bt-rules'>
 							<h2 className='r-bt-h'>{t('battle:scenarios.heading')}</h2>
@@ -304,7 +350,9 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 								isPicked={(first, second) => shields[0] === first && shields[1] === second}
 								onPick={(first, second) => save(slots, [SHIELD_COUNTS[first], SHIELD_COUNTS[second]])}
 							/>
-							<p className='r-bt-tally'>{t('battle:scenarios.tally', { name: fighters[0].name, n: wonByFirst })}</p>
+							<p className='r-bt-tally' data-pending={matrix ? undefined : ''}>
+								{t('battle:scenarios.tally', { name: fighters[0].name, n: wonByFirst })}
+							</p>
 							<p className='r-bt-hint'>
 								{report.priority === null
 									? t('battle:moves.priorityTie')
@@ -321,13 +369,24 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 				<SlotPicker
 					leagueLabel={leagueLabel}
 					data={data}
-					team={[slots[pickerFor]]}
+					team={open.slice(pickerFor, pickerFor + 1).filter((slot) => slot !== undefined)}
 					slot={0}
 					onSetMember={(_, speciesId) => {
 						const slot = recommendedFighter(speciesId, data);
 						if (slot) setSlot(pickerFor, slot);
 					}}
 					onClose={() => setPickerFor(null)}
+					tools={
+						<SavedPokemon
+							{...saved}
+							team={[open[pickerFor]]}
+							place={0}
+							onTeam={([slot]) => {
+								if (slot) setSlot(pickerFor, slot);
+								setPickerFor(null);
+							}}
+						/>
+					}
 				/>
 			)}
 		</>
@@ -343,6 +402,7 @@ let lastFormat: Format = '3';
 export const BattleView = ({ leagueRow, ...rest }: Omit<BattleViewProps, 'onPlayed'> & { leagueRow: ReactNode }) => {
 	const { t } = useTranslation('battle');
 	const { record, count, reset, undo } = useBattleRecord();
+	useArena(rest.data);
 	const props = { ...rest, onPlayed: count };
 	const [params, setParams] = useSearchParams();
 	const vs = params.get('vs');

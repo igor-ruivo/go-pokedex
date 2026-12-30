@@ -66,6 +66,8 @@
 	--hi-2: rgb(255 255 255 / 0.08);
 	/* what dims the page behind a dialog or a drawer */
 	--scrim: rgb(6 9 14 / 0.62);
+	/* the page's own background under it, for what only takes a solid colour (the status bar of iOS) */
+	--scrim-bg: #080b10;
 
 	/* type palette — vivid, GO-adjacent */
 	--t-normal: #9099a1;
@@ -211,6 +213,7 @@
 	--hi-1: rgb(255 255 255 / 0.9);
 	--hi-2: rgb(255 255 255 / 1);
 	--scrim: rgb(20 26 40 / 0.42);
+	--scrim-bg: #969aa2;
 
 	--t-normal: #b9c0ca;
 	--t-fire: #ffab75;

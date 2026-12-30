@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { gameTranslationsUrl } from './Configs';
 import { dexSnapshotId, pinToSnapshot } from './dex-snapshot';
 import { CACHE_MAX_AGE_MS, readCache, writeCache } from './persistent-cache';
+import { holdLogoFor } from './startup-logo';
 
 export interface GameTypeTranslations {
 	search: Partial<Record<string, string>>;
@@ -60,7 +61,7 @@ function startLoad(): void {
 	}
 	fetchStarted = true;
 
-	void (async () => {
+	const load = async () => {
 		const cached = await readCachedTranslations();
 		if (cached) {
 			// a file of the page's snapshot is the same for as long as the page lives: no need to fetch it again
@@ -83,7 +84,8 @@ function startLoad(): void {
 			// load this session" — there's nothing more specific to fall back to.
 			console.error('[game-translations-store] failed to load game-translations.json', error);
 		}
-	})();
+	};
+	void holdLogoFor(load());
 }
 
 function subscribe(listener: () => void): () => void {

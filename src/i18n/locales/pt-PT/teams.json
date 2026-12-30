@@ -281,7 +281,7 @@
 			"summary": "O que significam estes números?",
 			"teamScore": "A avaliação global, de 0 a 100; mais alta é melhor. Uma mistura ponderada de seis partes: cobertura de ameaças {{threat}} %, tipos defensivos {{defense}} %, tipos ofensivos {{offense}} %, resistência {{bulk}} %, segurança {{safety}} % e consistência {{consistency}} %.",
 			"threat": "A medida do PvPoke de quão vulnerável a equipa é aos seis counters mais perigosos da liga, a partir de combates simulados com 0 e 1 escudos. Mais baixa é melhor.",
-			"order": "As setas mostram a ordem de jogo: a abertura, depois a troca segura e depois o fecho. Escolhemos a ordem cuja soma das pontuações de papel é a mais alta."
+			"order": "Da esquerda para a direita, pela ordem de jogo: a abertura, depois a troca segura e depois o fecho. Escolhemos a ordem cuja soma das pontuações de papel é a mais alta."
 		}
 	},
 	"collection": {
