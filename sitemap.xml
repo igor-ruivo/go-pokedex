@@ -8,6 +8,7 @@
 	<url><loc>https://go-pokedex.com/rankings/master</loc></url>
 	<url><loc>https://go-pokedex.com/rankings/raid</loc></url>
 	<url><loc>https://go-pokedex.com/teams</loc></url>
+	<url><loc>https://go-pokedex.com/teams/battle</loc></url>
 	<url><loc>https://go-pokedex.com/teams/top</loc></url>
 	<url><loc>https://go-pokedex.com/teams/favorites</loc></url>
 	<url><loc>https://go-pokedex.com/teams/collection</loc></url>
@@ -122,6 +123,7 @@
 	<url><loc>https://go-pokedex.com/pokemon/nidoking_shadow</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/clefairy</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/clefable</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/clefable_mega</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/vulpix</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/vulpix_alolan</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/vulpix_alolan_shadow</loc></url>
@@ -975,6 +977,7 @@
 	<url><loc>https://go-pokedex.com/pokemon/dusknoir_shadow</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/froslass</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/froslass_shadow</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/froslass_mega</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/rotom</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/rotom_fan</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/rotom_frost</loc></url>
@@ -1188,6 +1191,7 @@
 	<url><loc>https://go-pokedex.com/pokemon/lampent</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/lampent_shadow</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/chandelure</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/chandelure_mega</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/chandelure_shadow</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/axew</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/axew_shadow</loc></url>
@@ -1307,7 +1311,6 @@
 	<url><loc>https://go-pokedex.com/pokemon/meowstic</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/honedge</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/doublade</loc></url>
-	<url><loc>https://go-pokedex.com/pokemon/aegislash_blade</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/aegislash_shield</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/spritzee</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/aromatisse</loc></url>
@@ -1342,7 +1345,9 @@
 	<url><loc>https://go-pokedex.com/pokemon/carbink</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/goomy</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/sliggoo</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/sliggoo_hisuian</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/goodra</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/goodra_hisuian</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/klefki</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/phantump</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/phantump_shadow</loc></url>
@@ -1444,6 +1449,8 @@
 	<url><loc>https://go-pokedex.com/pokemon/sandygast_shadow</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/palossand</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/palossand_shadow</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/pyukumuku</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/minior_core</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/komala</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/turtonator</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/togedemaru</loc></url>
@@ -1614,6 +1621,7 @@
 	<url><loc>https://go-pokedex.com/pokemon/shroodle</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/grafaiai</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/bramblin</loc></url>
+	<url><loc>https://go-pokedex.com/pokemon/brambleghast</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/toedscool</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/toedscruel</loc></url>
 	<url><loc>https://go-pokedex.com/pokemon/klawf</loc></url>
@@ -1982,5 +1990,13 @@
 	<url><loc>https://go-pokedex.com/move/FELL_STINGER_PLUS</loc></url>
 	<url><loc>https://go-pokedex.com/move/DARK_PULSE_PLUS</loc></url>
 	<url><loc>https://go-pokedex.com/move/BRAVE_BIRD_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/OMINOUS_WIND_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/NIGHT_SHADE_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/MOONBLAST_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/KOWTOW_CLEAVE</loc></url>
+	<url><loc>https://go-pokedex.com/move/CHILLING_WATER_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/DISCHARGE_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/ICE_BEAM_PLUS</loc></url>
+	<url><loc>https://go-pokedex.com/move/SOAK</loc></url>
 	<url><loc>https://go-pokedex.com/move/HIDDEN_POWER</loc></url>
 </urlset>
