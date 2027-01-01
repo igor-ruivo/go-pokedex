@@ -11,7 +11,7 @@ import { isTeamLeague, type RankedTeam, TEAM_LEAGUES, type TeamLeague } from '..
 import { usePlayOnChange } from '../hooks/usePlayOnChange';
 import { LEAGUE_CP } from '../lib/league-caps';
 import { leagueIcon } from '../lib/league-visuals';
-import { modeColor, modeLabel, modeLabelLong, R } from '../lib/nav';
+import { modeColor, modeLabel, modeLabelLong, R, TO_BATTLE } from '../lib/nav';
 import { encodeTeam, letterGrade, type ScoreParts, scoreTier, teamScore, threatPart } from '../lib/team-analysis';
 import { resolveTeamLeague } from '../lib/team-league';
 import { useLeagueDefinitions } from '../queries/leagues';
@@ -189,24 +189,26 @@ const Teams = () => {
 
 	// Switching tabs keeps the league. A whole team goes along from the builder to the battle and back; elsewhere, with a click on the list.
 	const goToTab = (id: string) => {
-		const next = new URLSearchParams(
-			id === 'battle' && tab === 'builder' && team.length === 3 ? battleWith(league, encodeTeam(team)) : { league }
-		);
+		const toFight = id === 'battle' && tab === 'builder' && team.length === 3;
+		const next = new URLSearchParams(toFight ? battleWith(league, encodeTeam(team)) : { league });
 		const fought = id === 'builder' && tab === 'battle' && params.get('vs') !== '1' ? builtFrom(league) : undefined;
 		if (fought) next.set('t', fought);
-		void navigate({
-			pathname:
-				id === 'top'
-					? R.teamsTop
-					: id === 'favorites'
-						? R.teamsFavorites
-						: id === 'collection'
-							? R.teamsCollection
-							: id === 'battle'
-								? R.teamsBattle
-								: R.teams,
-			search: `?${next.toString()}`,
-		});
+		void navigate(
+			{
+				pathname:
+					id === 'top'
+						? R.teamsTop
+						: id === 'favorites'
+							? R.teamsFavorites
+							: id === 'collection'
+								? R.teamsCollection
+								: id === 'battle'
+									? R.teamsBattle
+									: R.teams,
+				search: `?${next.toString()}`,
+			},
+			toFight ? { state: TO_BATTLE } : {}
+		);
 	};
 
 	const openFromTop = (team: RankedTeam) => {
@@ -355,6 +357,7 @@ const Teams = () => {
 										pathname: R.teamsBattle,
 										search: battleWith(league, encodeTeam(team)),
 									}}
+									state={TO_BATTLE}
 								>
 									{t('battle:team.fight')}
 								</Link>

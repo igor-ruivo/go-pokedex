@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 
 import type { TeamLeague } from '../../DTOs/ITeamBuilder';
 import type { Sides } from '../../lib/battle-jobs';
@@ -9,7 +9,6 @@ import {
 	decodeShields,
 	DEFAULT_SHIELDS,
 	defaultFighter,
-	drawLineup,
 	encodeFighter,
 	encodeShields,
 	recommendedFighter,
@@ -18,9 +17,11 @@ import { matchupReport, SHIELD_COUNTS, type Shields, type SideReport, type Winne
 import { Duel, lineUp } from '../../lib/battle-stage/duel';
 import { cleanName } from '../../lib/format';
 import { LEAGUE_CP } from '../../lib/league-caps';
+import type { TO_BATTLE } from '../../lib/nav';
 import type { SimContext } from '../../lib/pvp-sim/types';
 import { type TeamSlotDescriptor, withMove } from '../../lib/team-analysis';
 import { applyBuild, type BuildChange } from '../../lib/team-build';
+import { holdStill } from '../../utils/hold-still';
 import {
 	ActionButton,
 	BattleSide,
@@ -42,8 +43,9 @@ import { SavedPokemon } from './SavedPokemon';
 import { lastFought, rememberFought } from './team-memory';
 import { TeamBattleView } from './TeamBattleView';
 import { SlotPicker, TeamMemberEditor } from './TeamStage';
-import { useArena, useBattleJob } from './useBattles';
+import { useArena, useBattleJob, useTouched } from './useBattles';
 import { buildRulesOf, useFighters } from './useFighters';
+import { useRandomTeam } from './useRandomTeam';
 import { analyzeTeam } from './useTeamAnalysis';
 import type { TeamsData } from './useTeamsData';
 
@@ -115,6 +117,8 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 	const { moveName, fighterOf } = useFighters(data, ctx);
 	const [params, setParams] = useSearchParams();
 	const [pickerFor, setPickerFor] = useState<Side | null>(null);
+	const drawTeam = useRandomTeam(league, data);
+	const touched = useTouched();
 	const frameRef = useRef<HTMLDivElement>(null);
 	const [reportSlot, setReportSlot] = useState<HTMLElement | null>(null);
 
@@ -180,8 +184,10 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 			b: encodeFighter(who[1]),
 			s: encodeShields(with_),
 		});
-	const save = (next: OpenSlots, nextShields = shields) =>
+	const save = (next: OpenSlots, nextShields = shields) => {
+		touched.hold();
 		setParams(linkTo(next, nextShields), { replace: true, preventScrollReset: true });
+	};
 	const setSlot = (side: Side, slot: TeamSlotDescriptor) => save(side === 0 ? [slot, open[1]] : [open[0], slot]);
 	const setBuild = (side: Side, build: BuildChange): boolean => {
 		const slot = open[side];
@@ -232,7 +238,7 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 
 	return (
 		<>
-			<div className='r-bt'>
+			<div className='r-bt' onClickCapture={touched.onClickCapture}>
 				{log && slots && sides && fighters ? (
 					<BattleStage
 						// another battle starts from its own beginning, not from where the last one was left
@@ -291,8 +297,9 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 									<ActionButton
 										label={t('battle:team.randomSlot')}
 										onClick={() => {
-											const drawn = drawLineup(data, Math.random)?.find((s) => s.speciesId !== open[0]?.speciesId);
-											if (drawn) setSlot(0, drawn);
+											// any of the three, not only those who lead a team
+											const drawn = drawTeam(open[0] && [open[0]]);
+											if (drawn) setSlot(0, drawn[Math.floor(Math.random() * drawn.length)]);
 										}}
 									>
 										<ShuffleIcon />
@@ -393,6 +400,20 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 	);
 };
 
+/** How far from the top of the window a page that opens at its battle has it: right under the app's bar, as when the phone stays in sight (battle.css). */
+const ARRIVAL_TOP = 88;
+
+/** Opens the page at the battle, its score and its phone, for those who followed a link to it. Going back leaves the page where it was. */
+const useArrival = () => {
+	const location = useLocation();
+	const { battle = false } = (location.state ?? {}) as Partial<typeof TO_BATTLE>;
+	const type = String(useNavigationType());
+	const arrived = type !== 'POP' && battle;
+	useLayoutEffect(() => {
+		if (arrived) holdStill(() => document.querySelector('.r-bt-stage'), ARRIVAL_TOP);
+	}, [arrived, location.key]);
+};
+
 const FORMATS = ['3', '1'] as const;
 type Format = (typeof FORMATS)[number];
 /** The kind of battle last looked at, for the links that don't say. */
@@ -403,6 +424,7 @@ export const BattleView = ({ leagueRow, ...rest }: Omit<BattleViewProps, 'onPlay
 	const { t } = useTranslation('battle');
 	const { record, count, reset, undo } = useBattleRecord();
 	useArena(rest.data);
+	useArrival();
 	const props = { ...rest, onPlayed: count };
 	const [params, setParams] = useSearchParams();
 	const vs = params.get('vs');

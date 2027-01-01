@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useEffect } from 'react';
+import { type MouseEvent, useDeferredValue, useEffect, useRef } from 'react';
 
 import type { TeamLeague } from '../../DTOs/ITeamBuilder';
 import { BATTLE_JOBS, type BattleJob, type BattleJobs, type Sides } from '../../lib/battle-jobs';
 import type { Shields } from '../../lib/battle-sim';
 import { LEAGUE_CP } from '../../lib/league-caps';
 import type { SimContext } from '../../lib/pvp-sim/types';
+import { holdStill } from '../../utils/hold-still';
 import { fightAway, openArena } from '../../workers/battle-client';
 import { speciesInfoOf, type TeamsData } from './useTeamsData';
 
@@ -56,4 +57,21 @@ export const useBattleJob = <K extends BattleJob>(
 	// there is a lot to draw once it is in, and that needn't be all at once either
 	const drawn = useDeferredValue(result);
 	return drawn === result ? result : undefined;
+};
+
+/**
+ * The part of a battle's page that was last clicked, which a change of teams or rules leaves where it is on the screen: the phone at the top
+ * goes back to its lobby then, and is not as tall. What is changed on the phone itself needs none of that.
+ */
+export const useTouched = () => {
+	const part = useRef<Element | null>(null);
+	return {
+		onClickCapture: ({ target, currentTarget }: MouseEvent) => {
+			part.current = [...currentTarget.children].find((child) => child.contains(target as Node)) ?? null;
+		},
+		hold: () => {
+			const held = part.current;
+			if (held?.isConnected && !held.matches('.r-bt-stage')) holdStill(() => held);
+		},
+	};
 };

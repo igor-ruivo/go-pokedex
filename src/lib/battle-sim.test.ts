@@ -433,6 +433,38 @@ describe('battle links', () => {
 		}
 	});
 
+	it('draws the best teams of the league when it knows them, the best Pokémon the more often', () => {
+		const random = seeded(5);
+		const places = [...ranking].sort((x, y) => x.rank - y.rank).map((r) => r.speciesId);
+		const teams = Array.from({ length: 400 }, () => ({
+			members: (drawLineup(data, random) ?? []).map(({ speciesId, moveset }) => ({ speciesId, moveset: [...moveset] })),
+		}));
+		const keyOf = (team: ReadonlyArray<{ speciesId: string }>) => String(team.map((slot) => slot.speciesId).sort());
+		const known = new Set(teams.map(({ members }) => keyOf(members)));
+		const drawn = Array.from({ length: 300 }, () => drawLineup(data, random, [], teams) ?? []);
+		expect(drawn.filter((team) => known.has(keyOf(team))).length).toBeGreaterThan(250);
+		const share = (from: number, to: number) =>
+			drawn.flat().filter(({ speciesId }) => places.slice(from, to).includes(speciesId)).length;
+		expect(share(0, 15)).toBeGreaterThan(share(30, 45));
+		expect(new Set(drawn.flat().map((slot) => slot.speciesId)).size).toBeGreaterThan(places.length / 2);
+	});
+
+	it('draws nobody who was there lately', () => {
+		const random = seeded(23);
+		const teams = Array.from({ length: 200 }, () => ({
+			members: (drawLineup(data, random) ?? []).map(({ speciesId, moveset }) => ({ speciesId, moveset: [...moveset] })),
+		}));
+		for (const known of [[], teams]) {
+			let recent: Array<TeamSlotDescriptor> = [];
+			for (let i = 0; i < 40; i++) {
+				const next = drawLineup(data, random, recent, known) ?? [];
+				expect(next).toHaveLength(3);
+				for (const { speciesId } of next) expect(speciesOf(recent)).not.toContain(speciesId);
+				recent = [...next, ...recent].slice(0, 9);
+			}
+		}
+	});
+
 	it('reads the shields, and falls back to two each', () => {
 		expect(DEFAULT_SHIELDS).toEqual([2, 2]);
 		const shields: Shields = [1, 0];

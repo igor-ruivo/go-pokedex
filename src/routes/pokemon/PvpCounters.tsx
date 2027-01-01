@@ -9,7 +9,7 @@ import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import { encodeShields } from '../../lib/battle-link';
 import { COUNTER_SHIELDS, type Matchup } from '../../lib/counters';
 import { cleanName } from '../../lib/format';
-import { R } from '../../lib/nav';
+import { R, TO_BATTLE } from '../../lib/nav';
 import { typeVar } from '../../lib/types';
 import { useMoves } from '../../queries/moves';
 import { useMatchups, useTeamsData } from '../teams/useTeamsData';
@@ -58,6 +58,7 @@ export const PvpCounters = ({ pokemon, league }: { pokemon: IGamemasterPokemon; 
 						<Link
 							key={m.opponent}
 							to={battleWith(m.opponent)}
+							state={TO_BATTLE}
 							title={t('battle:simulate')}
 							className='r-ctr-row r-ctr-row--match'
 							style={{ ['--tc' as string]: typeVar(p.types[0]) }}

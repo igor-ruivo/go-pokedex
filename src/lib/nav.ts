@@ -33,6 +33,9 @@ export const R = {
 	tools: '/tools',
 };
 
+/** Goes with a link to one battle (the `state` of its navigation): whoever follows it is there for that battle, and the page opens at it. */
+export const TO_BATTLE = { battle: true };
+
 // The always-present modes; any other string is a live league id from
 // `leagues.json` (a rotating/custom cup).
 export const STATIC_RANKING_MODES = ['pokedex', 'great', 'ultra', 'master', 'raid'] as const;

@@ -324,17 +324,20 @@ export const BattleSide = ({
 /** A team in a line, as the way to somewhere: by its Pokémon's names, unless there is something else to say. */
 export const TeamRow = ({
 	to,
+	state,
 	team,
 	children,
 	aside,
 }: {
 	to: { pathname: string; search: string };
+	/** What goes with the navigation. */
+	state?: unknown;
 	team: ReadonlyArray<Pick<Fighter, 'name' | 'pokemon'>>;
 	children?: ReactNode;
 	/** What there is to say at the end of the line. */
 	aside?: ReactNode;
 }) => (
-	<Link className='r-bt-team' to={to}>
+	<Link className='r-bt-team' to={to} state={state}>
 		<span>
 			{team.map(({ name, pokemon }) => (
 				<SpriteImg key={name} pokemon={pokemon} />

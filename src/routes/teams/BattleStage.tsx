@@ -403,7 +403,7 @@ export const BattleStage = ({
 	/** The same battle, for the player to fight as the first side. */
 	newDuel: () => Duel;
 	onPlayed?: (winner: Winner) => void;
-	/** Finds another opponent. */
+	/** Finds another opponent at random, and fights it. */
 	onNext?: () => void;
 	teams: Lineups;
 	gamemaster: Record<string, IGamemasterPokemon>;
@@ -1009,14 +1009,14 @@ export const BattleStage = ({
 												{t('battle:duel.again')}
 											</button>
 										)}
-										{onNext && own && (
-											<button type='button' onClick={onNext}>
-												{t('battle:team.newRival')}
-											</button>
-										)}
 										{!own && (
 											<button type='button' onClick={fight}>
 												{t('battle:duel.play')}
+											</button>
+										)}
+										{onNext && (
+											<button type='button' onClick={onNext}>
+												{t('battle:team.newRival')}
 											</button>
 										)}
 										{simulate && (

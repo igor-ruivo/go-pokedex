@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
@@ -21,6 +21,7 @@ import { type Shields, winnerOf } from '../../lib/battle-sim';
 import { Duel, lineUp } from '../../lib/battle-stage/duel';
 import { cleanName } from '../../lib/format';
 import { LEAGUE_CP } from '../../lib/league-caps';
+import { TO_BATTLE } from '../../lib/nav';
 import { SWITCH_TIME } from '../../lib/pvp-sim/battle';
 import { encodeTeam, isBuddy, type TeamSlotDescriptor, withMove } from '../../lib/team-analysis';
 import { applyBuild, type BuildChange } from '../../lib/team-build';
@@ -45,8 +46,9 @@ import { PhoneFrame } from './PhoneFrame';
 import { SavedPokemon } from './SavedPokemon';
 import { lastFought, lastLineups, lastTeamFor, rememberFought, rememberTeam } from './team-memory';
 import { SlotPicker, TeamMemberEditor } from './TeamStage';
-import { useBattleJob } from './useBattles';
+import { useBattleJob, useTouched } from './useBattles';
 import { buildRulesOf, useFighters } from './useFighters';
+import { useRandomTeam } from './useRandomTeam';
 import { analyzeTeam } from './useTeamAnalysis';
 
 type Side = 0 | 1;
@@ -74,6 +76,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 	const { moveName, fighterOf } = useFighters(data, ctx);
 	const [params, setParams] = useSearchParams();
 	const cpCap = LEAGUE_CP[league];
+	const drawTeam = useRandomTeam(league, data);
 
 	const remembered = params.has('a') || params.has('b') ? undefined : lastLineups.get(league);
 	const rawA = params.get('a') ?? lastLineups.get(league)?.a;
@@ -108,14 +111,13 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 	const [round, setRound] = useState(() => {
 		const hidden = lastLineups.get(league)?.hidden ?? false;
 		return {
-			rival: drawLineup(data, hidden ? Math.random : fixed()),
+			rival: hidden ? drawTeam() : drawLineup(data, fixed()),
 			n: 0,
 			hidden,
 			met: false,
 		};
 	});
-	const nextRound = (n: number) =>
-		setRound((now) => ({ rival: drawLineup(data, Math.random, now.rival), n, hidden: true, met: false }));
+	const nextRound = (n: number) => setRound({ rival: drawTeam(round.rival), n, hidden: true, met: false });
 	const theirs = useMemo(() => fillLineup(picked, round.rival ?? [], data), [picked, round.rival, data]);
 	const allPicked = !!picked?.every(Boolean);
 	const secret = round.hidden && !allPicked;
@@ -123,6 +125,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 
 	/** Whose place the picker is open for. */
 	const [pickerFor, setPickerFor] = useState<{ side: Side; slot: number }>();
+	const touched = useTouched();
 	const frameRef = useRef<HTMLDivElement>(null);
 	const [reportSlot, setReportSlot] = useState<HTMLElement | null>(null);
 
@@ -180,17 +183,25 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 			...(b?.some(Boolean) ? { b: encodeOpenLineup(b) } : {}),
 			...(encodeShields(with_) === encodeShields(DEFAULT_SHIELDS) ? {} : { s: encodeShields(with_) }),
 		});
-	const save = (a: OpenLineup, b: OpenLineup | undefined, with_ = shields) => {
-		// changing a team or the rules is not asking to fight right away
-		setRound((now) => ({ ...now, n: 0 }));
-		setParams(linkTo(a, b, with_), { replace: true, preventScrollReset: true });
+	const save = (a: OpenLineup, b: OpenLineup | undefined, with_ = shields, now: Partial<typeof round> = {}) => {
+		touched.hold();
+		// the address only changes in a transition, and all of it has to change at once
+		startTransition(() => {
+			// changing a team or the rules is not asking to fight right away
+			setRound((last) => ({ ...last, n: 0, ...now }));
+			setParams(linkTo(a, b, with_), { replace: true, preventScrollReset: true });
+		});
 	};
-	const reveal = () => setRound((now) => ({ ...now, n: 0, hidden: false }));
+	const reveal = () => {
+		touched.hold();
+		setRound((now) => ({ ...now, n: 0, hidden: false }));
+	};
 	/** Hides the opponent, all but those that stay picked. */
 	const hide = (keep?: OpenLineup) => {
-		save(mine, keep);
-		nextRound(0);
+		save(mine, keep, shields, { rival: drawTeam(round.rival), hidden: true, met: false });
 	};
+	/** Another opponent at random, there to see. */
+	const drawRival = (n: number) => save(mine, drawTeam(theirs), shields, { n, hidden: false, met: false });
 	const setTeam = (side: Side, next: OpenLineup) => (side === 0 ? save(next, picked) : save(mine, next));
 	const setSlot = (side: Side, index: number, slot: TeamSlotDescriptor) =>
 		setTeam(
@@ -215,8 +226,10 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 	};
 	const openMatchup = (i: number, j: number) => {
 		if (!team) return;
-		setParams({ league, vs: '1', a: encodeFighter(team[i]), b: encodeFighter(theirs[j]), s: '1-1' });
-		window.scrollTo({ top: 0 });
+		setParams(
+			{ league, vs: '1', a: encodeFighter(team[i]), b: encodeFighter(theirs[j]), s: '1-1' },
+			{ state: TO_BATTLE }
+		);
 	};
 
 	const titles = [t('battle:team.yours'), t('battle:team.rival')] as const;
@@ -288,7 +301,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 
 	return (
 		<>
-			<div className='r-bt'>
+			<div className='r-bt' onClickCapture={touched.onClickCapture}>
 				{log && team ? (
 					<BattleStage
 						// another battle, or another opponent, starts from its own beginning
@@ -309,7 +322,8 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 							setRound((now) => ({ ...now, met: true }));
 							onPlayed(won);
 						}}
-						{...(secret ? { onNext: () => nextRound(round.n + 1) } : {})}
+						// as hidden, or as much in sight, as the one before
+						onNext={() => (secret ? nextRound(round.n + 1) : drawRival(round.n + 1))}
 						teams={lineups}
 						gamemaster={data.gamemaster}
 						moveName={moveName}
@@ -340,7 +354,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 							<ActionButton
 								label={t('battle:team.randomYours')}
 								onClick={() => {
-									const drawn = drawLineup(data, Math.random, team);
+									const drawn = drawTeam(mine.filter((slot) => slot !== undefined));
 									if (drawn) setTeam(0, drawn);
 								}}
 							>
@@ -372,13 +386,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 							)}
 							{known ? (
 								// another one with every click, there to see
-								<ActionButton
-									label={t('battle:team.secret')}
-									onClick={() => {
-										save(mine, drawLineup(data, Math.random, theirs));
-										setRound((now) => ({ ...now, hidden: false }));
-									}}
-								>
+								<ActionButton label={t('battle:team.secret')} onClick={() => drawRival(0)}>
 									<ShuffleIcon />
 								</ActionButton>
 							) : (

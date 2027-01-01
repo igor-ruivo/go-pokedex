@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { TeamLeague } from '../../DTOs/ITeamBuilder';
 import { cleanName } from '../../lib/format';
-import { R } from '../../lib/nav';
+import { R, TO_BATTLE } from '../../lib/nav';
 import type { Bout } from '../../lib/rivals';
 import { encodeTeam, type TeamSlotDescriptor } from '../../lib/team-analysis';
 import { Score, TeamRow } from './battle-parts';
@@ -52,6 +52,7 @@ export const Rivals = ({
 											b: encodeTeam(rival),
 										}).toString(),
 									}}
+									state={TO_BATTLE}
 									team={rival.map(({ speciesId }) => ({
 										name: cleanName(data.gamemaster[speciesId].speciesName),
 										pokemon: data.gamemaster[speciesId],

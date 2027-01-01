@@ -1,4 +1,5 @@
 import type { IGamemasterPokemon } from '../DTOs/IGamemasterPokemon';
+import type { RankedTeam } from '../DTOs/ITeamBuilder';
 import { SHIELD_COUNTS, type ShieldCount, type Shields } from './battle-sim';
 import {
 	assignRoles,
@@ -163,9 +164,9 @@ export const fillLineup = (
 	return wholeTeam(team, data);
 };
 
-/** How deep into the league's ranking an opponent goes, and how often each place is drawn next to the one before it. */
-const DRAW_FROM = 50;
-const NEXT_PLACE = 0.92;
+/** How deep into the league's ranking a team goes, and how often each place is drawn next to the one before it. */
+const DRAW_FROM = 100;
+const NEXT_PLACE = 0.97;
 /** The more teams the best one is chosen from, the better its types go together, and the less of a surprise it is. */
 const DRAWS = 6;
 
@@ -183,24 +184,47 @@ const inRoles = (team: ReadonlyArray<TeamSlotDescriptor>, data: FighterData): Ar
 };
 
 /**
- * A team to fight against, never twice the same in a row (`last`): mostly of the league's very best Pokémon, the higher their place the
- * more often, and out of a few such teams the one whose types cover each other best.
+ * A team to fight with or against: one of the league's best `teams`, when they are known. First comes one of the league's best Pokémon, the
+ * higher its place the more often, and then a team it is in, so that it isn't always the few that are in most of them. Without such a team
+ * it is the one of a few made of the best Pokémon whose types cover each other best. Nobody of `recent` is in it, as long as there are
+ * others.
  */
 export const drawLineup = (
 	data: FighterData & { gamemaster: Readonly<Record<string, Pick<IGamemasterPokemon, 'types'>>> },
 	random: () => number,
-	last: ReadonlyArray<TeamSlotDescriptor> = []
+	recent: ReadonlyArray<TeamSlotDescriptor> = [],
+	teams: ReadonlyArray<Pick<RankedTeam, 'members'>> = []
 ): Array<TeamSlotDescriptor> | undefined => {
-	const pool = bestRanked(data);
-	if (pool.length < LINEUP_SIZE) return undefined;
+	const everyone = bestRanked(data);
+	if (everyone.length < LINEUP_SIZE) return undefined;
+	const familyOf = (id: string) => speciesFamilyKey(id, (x) => data.gamemaster[x]);
+	const seen = new Set(recent.map(({ speciesId }) => familyOf(speciesId)));
+	const isNew = (id: string) => !seen.has(familyOf(id));
+	const others = everyone.filter(isNew);
+	const pool = others.length >= 2 * LINEUP_SIZE ? others : everyone;
 	const all = 1 - NEXT_PLACE ** pool.length;
 	const oneOf = () => pool[Math.min(pool.length - 1, Math.floor(Math.log(1 - random() * all) / Math.log(NEXT_PLACE)))];
 	const isLast = (team: ReadonlyArray<TeamSlotDescriptor>) =>
-		last.length > 0 && team.every(({ speciesId }) => last.some((slot) => slot.speciesId === speciesId));
+		recent.length > 0 && team.every(({ speciesId }) => recent.some((slot) => slot.speciesId === speciesId));
+
+	const star = oneOf();
+	const ranked = teams.filter(
+		({ members }) =>
+			members.some(({ speciesId }) => speciesId === star) && members.every(({ speciesId }) => isNew(speciesId))
+	);
+	if (ranked.length > 0) {
+		const { members } = ranked[Math.floor(random() * ranked.length)];
+		// with the moves of today's ranking
+		const team = wholeTeam(
+			members.map((member) => (member.superMega ? member : recommendedFighter(member.speciesId, data))),
+			data
+		);
+		if (team) return inRoles(team, data);
+	}
+
 	const typesOf = (team: ReadonlyArray<TeamSlotDescriptor>) =>
 		defenseProfile(team.map(({ speciesId }) => data.gamemaster[speciesId].types.map(String))).score +
 		offenseProfile(team.map(({ moveset }) => moveset.flatMap((move) => data.builder?.moves[move]?.type ?? []))).score;
-
 	let best: { team: Array<TeamSlotDescriptor>; score: number } | undefined;
 	for (let drawn = 0, tries = 0; drawn < DRAWS && tries < DRAWS * 50; tries++) {
 		const team = wholeTeam(
