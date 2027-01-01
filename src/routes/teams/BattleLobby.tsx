@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ShadowMark } from '../../components/ShadowMark';
@@ -14,6 +15,8 @@ interface LobbySide {
 	/** Its Pokémon, the one that starts first; nothing for one of theirs still to be picked, or an opponent they only get to see in the battle. */
 	fighters: ReadonlyArray<Fighter | undefined>;
 	shields: number;
+	/** A button that goes with them, at the end of their title. */
+	action?: ReactNode;
 	onPick: (slot: number) => void;
 }
 /** Who is about to fight, and under what rules. */
@@ -34,6 +37,7 @@ export const BattleLobby = ({
 	problems = [],
 	onFight,
 	onWatch,
+	onNext,
 	pending = false,
 }: Lobby & {
 	/** What keeps them from battling. */
@@ -41,6 +45,8 @@ export const BattleLobby = ({
 	onFight?: () => void;
 	/** Not for an opponent the player doesn't know yet. */
 	onWatch?: (() => void) | undefined;
+	/** Finds another opponent at random, and fights it. */
+	onNext?: (() => void) | undefined;
 	/** There will be a simulation to watch in a moment. */
 	pending?: boolean;
 }) => {
@@ -49,7 +55,7 @@ export const BattleLobby = ({
 	const simulated = pending || !!onWatch;
 
 	const half = (side: 0 | 1) => {
-		const { title, note, fighters, shields, onPick } = sides[side];
+		const { title, note, fighters, shields, action, onPick } = sides[side];
 		return (
 			<div className='r-bt-lobby-team' data-size={fighters.length}>
 				<p>
@@ -59,6 +65,7 @@ export const BattleLobby = ({
 							<ShieldIcon key={n} used={n > shields} />
 						))}
 					</span>
+					{action}
 				</p>
 				<ul>
 					{fighters.map((fighter, slot) => (
@@ -154,6 +161,11 @@ export const BattleLobby = ({
 						<p key={problem}>{problem}</p>
 					))}
 				</div>
+				{onNext && (
+					<button type='button' className='r-bt-lobby-next' onClick={onNext}>
+						{t('battle:team.newRival')}
+					</button>
+				)}
 			</div>
 		</div>
 	);

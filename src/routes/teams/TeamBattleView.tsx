@@ -184,7 +184,8 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 			...(encodeShields(with_) === encodeShields(DEFAULT_SHIELDS) ? {} : { s: encodeShields(with_) }),
 		});
 	const save = (a: OpenLineup, b: OpenLineup | undefined, with_ = shields, now: Partial<typeof round> = {}) => {
-		touched.hold();
+		// (a fight that begins right away brings the phone into sight itself)
+		if (!now.n) touched.hold();
 		// the address only changes in a transition, and all of it has to change at once
 		startTransition(() => {
 			// changing a team or the rules is not asking to fight right away
@@ -232,6 +233,17 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 		);
 	};
 
+	const hideButton = (
+		<ActionButton label={t('battle:team.hide')} onClick={() => hide()}>
+			<HideIcon />
+		</ActionButton>
+	);
+	const showButton = (
+		<ActionButton label={t('battle:report.show')} onClick={reveal}>
+			<ShowIcon />
+		</ActionButton>
+	);
+
 	const titles = [t('battle:team.yours'), t('battle:team.rival')] as const;
 	const lobby: Lobby = {
 		league,
@@ -249,6 +261,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 				note: known || picked ? undefined : t('battle:team.randomized'),
 				fighters: fighters[1].map((fighter, i) => (shown[1][i] ? fighter : undefined)),
 				shields: shields[1],
+				action: known ? hideButton : showButton,
 				onPick: (slot) => setPickerFor({ side: 1, slot }),
 			},
 		],
@@ -379,11 +392,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					}
 					action={
 						<span className='r-bt-acts'>
-							{(known || picked) && (
-								<ActionButton label={t('battle:team.hide')} onClick={() => hide()}>
-									<HideIcon />
-								</ActionButton>
-							)}
+							{(known || picked) && hideButton}
 							{known ? (
 								// another one with every click, there to see
 								<ActionButton label={t('battle:team.secret')} onClick={() => drawRival(0)}>
@@ -391,9 +400,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 								</ActionButton>
 							) : (
 								// a hidden one is a random one already
-								<ActionButton label={t('battle:report.show')} onClick={reveal}>
-									<ShowIcon />
-								</ActionButton>
+								showButton
 							)}
 						</span>
 					}

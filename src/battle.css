@@ -195,9 +195,12 @@
 	.rvmp .r-bt-more > section {
 		margin-top: var(--s6);
 	}
-	/* the phone begins where the cards do */
-	.rvmp .r-bt:has(.r-bt-outcome) .r-bt-side > header {
+	/* the phone begins where the cards do, and stays there when the score over it goes, as with an opponent that is hidden */
+	.rvmp .r-bt-side > header {
 		min-height: 78px;
+	}
+	.rvmp .r-bt-stage > div:not(:has(> .r-bt-outcome)) {
+		padding-top: calc(78px + var(--s4));
 	}
 	/* the title and the tabs belong to neither side: plain from edge to edge, down to the tabs' line, which is as wide. They are over the
 	   colours also while what is under them fades in: for that long it is a layer of its own, with the colours in it, that reach up here */
@@ -969,6 +972,16 @@
 	padding: 0;
 	list-style: none;
 }
+/* the button at the end of the title leaves it in the middle, and takes little more room than the title does */
+.rvmp .r-bt-lobby-team > p:has(> .r-bt-act) {
+	position: relative;
+	min-height: 40px;
+	margin-block: calc(var(--s2) * -1) var(--s2);
+}
+.rvmp .r-bt-lobby-team > p > .r-bt-act {
+	position: absolute;
+	right: 0;
+}
 /* a card each: plain, with a border in its side's colour */
 .rvmp .r-bt-lobby-team li button {
 	display: grid;
@@ -1059,6 +1072,9 @@
 }
 /* the picture of a phone is small in a low window: with room for what is under them */
 @media (width >= 600px) {
+	.rvmp .r-bt-lobby-art[data-unknown] {
+		min-height: clamp(76px, 320 * var(--u) - 170px, 116px);
+	}
 	.rvmp .r-bt-lobby-team:not([data-size='1']) li b {
 		font-size: min(12px, var(--w) * 0.041);
 	}
@@ -1078,6 +1094,17 @@
 	border-radius: var(--r-md);
 	font-size: 13px;
 	line-height: 1.4;
+}
+/* another opponent: a link, in the room that is left at the bottom */
+.rvmp .r-bt-lobby-next {
+	justify-self: center;
+	padding: 10px var(--s4);
+	color: var(--text);
+	font-size: 14px;
+	font-weight: 700;
+	text-decoration: underline;
+	text-decoration-color: var(--border-strong);
+	text-underline-offset: 4px;
 }
 @media (hover: hover) {
 	.rvmp .r-bt-lobby-team li button:hover {
@@ -1156,6 +1183,40 @@
 	outline-offset: 2px;
 }
 
+/* ---- a phone that is held sideways (the same as in Upright.tsx) -------------------------------------------------------- */
+.rvmp .r-bt-upright {
+	display: none;
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) and (pointer: coarse) {
+	.rvmp .r-bt-upright {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: var(--s4);
+		padding: var(--s5);
+		background: var(--bg);
+		text-align: center;
+		touch-action: none;
+	}
+	.rvmp .r-bt-upright svg {
+		width: 64px;
+		height: 64px;
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 1.4;
+		stroke-linecap: round;
+	}
+	.rvmp .r-bt-upright p {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 700;
+		text-wrap: balance;
+	}
+}
+
 /* ---- small pictures ------------------------------------------------------------------------------------------------ */
 .rvmp .r-bt-switch-icon {
 	flex: none;
@@ -1213,6 +1274,12 @@
 	line-height: 1.05;
 	text-align: left;
 	-webkit-tap-highlight-color: transparent;
+}
+/* on the other side, and no switch */
+.rvmp .r-bt-auto.r-bt-again {
+	right: auto;
+	left: calc(8.2 * var(--u));
+	padding-inline: calc(12 * var(--u));
 }
 /* as big as a finger */
 .rvmp .r-bt-auto::after {

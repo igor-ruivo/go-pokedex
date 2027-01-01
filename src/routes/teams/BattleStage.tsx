@@ -40,6 +40,7 @@ import { BattleWait, type Fighter, type Lineups, Outcome, type OwnBattle, plainN
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleReport, HiddenReport } from './BattleReport';
 import { PhoneFrame } from './PhoneFrame';
+import { isSideways, useSideways } from './Upright';
 import { useScrub } from './use-scrub';
 
 /** Whether the player's Pokémon attacks by itself, or only while they tap or hold the field. */
@@ -63,6 +64,19 @@ const AutoSwitch = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => 
 
 /** The Pokémon of the battle on the page, as they are drawn; whoever stays for the next one doesn't have to be painted again. */
 const sprites = new Map<string, Sprite>();
+const VIEWS: ReadonlyArray<View> = ['back', 'front', 'close', 'card', 'thrown'];
+/** The sizes they were last drawn at: a phone has two, that of the page and that of a battle that is played. */
+let sizes: ReadonlyArray<ReadonlyArray<string>> = [];
+const SIZES = 2;
+/** A window that changes, as when a phone is turned, has sizes for a moment that it doesn't keep: nothing is painted for those. */
+const SETTLED_MS = 200;
+/** Gives a drawing's memory back at once. An iPhone has little for all of them together, and what is drawn beyond that stays blank. */
+const letGo = ({ image, white }: Sprite) => {
+	for (const drawing of [image, white]) if (drawing instanceof HTMLCanvasElement) drawing.width = 0;
+};
+
+/** Whether they have fought a battle since the app was opened: from then on there is always another opponent to go to. */
+let everFought = false;
 
 const calmPlease = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -458,6 +472,7 @@ export const BattleStage = ({
 
 	const [playing, setPlaying] = useState(fightNow);
 	/** Not begun yet (the lobby is on the screen), or over: the stage asks what to do. */
+	const [fought, setFought] = useState(everFought);
 	const [resting, setResting] = useState<'before' | 'after' | false>(playing ? false : 'before');
 	const msRef = useRef(0);
 	const [speed, setSpeed] = useState(lastSpeed);
@@ -594,17 +609,24 @@ export const BattleStage = ({
 		setTurn(turns);
 	}, []);
 
+	/** How many pixels of the canvas one of the stage's is, and how high the stage is then. */
+	const measure = useCallback((canvas: HTMLCanvasElement) => {
+		const density = Math.min(window.devicePixelRatio || 1, qualityRef.current);
+		return {
+			scale: (canvas.clientWidth * density) / STAGE_W,
+			height: canvas.clientHeight * (STAGE_W / canvas.clientWidth),
+		};
+	}, []);
 	/** Fits the drawing to the canvas' size on the page: the park and the Pokémon are painted again at that size. */
 	const fit = useCallback(async () => {
 		const canvas = canvasRef.current;
 		const ctx = canvas?.getContext('2d', { alpha: false });
-		if (!canvas || !ctx || canvas.clientWidth === 0) return;
+		// (held sideways there is nothing to see, and it will be as big as before when it is turned back)
+		if (!canvas || !ctx || canvas.clientWidth === 0 || isSideways()) return;
 		const { teams, gamemaster, moveName, texts, caps, turned, using, used, stat, percent, shown } = nowRef.current;
 		const css = getComputedStyle(canvas);
 
-		const density = Math.min(window.devicePixelRatio || 1, qualityRef.current);
-		const scale = (canvas.clientWidth * density) / STAGE_W;
-		const height = canvas.clientHeight * (STAGE_W / canvas.clientWidth);
+		const { scale, height } = measure(canvas);
 		canvas.width = Math.round(STAGE_W * scale);
 		canvas.height = Math.round(height * scale);
 		setTall(height);
@@ -710,8 +732,16 @@ export const BattleStage = ({
 			for (const { after } of [{ after: shown.log.start }, ...shown.log.entries])
 				bring(after[side].formId, after[side].slot);
 		}
-		// those of the battle before
-		for (const key of sprites.keys()) if (!forms.has(key.slice(key.lastIndexOf('|') + 1))) sprites.delete(key);
+		// those of the battle before, and of a size the phone no longer has
+		const size = VIEWS.map((view) => keyOf('', view));
+		sizes = [size, ...sizes.filter((other) => other.join() !== size.join())].slice(0, SIZES);
+		const kept = new Set(sizes.flat());
+		for (const [key, sprite] of sprites) {
+			const name = key.lastIndexOf('|') + 1;
+			if (forms.has(key.slice(name)) && kept.has(key.slice(0, name))) continue;
+			sprites.delete(key);
+			letGo(sprite);
+		}
 		for (const type of types) jobs.push(loadTypeIcon(type));
 		const dress = async () => {
 			view.stage.art = await loadStageArt(teams[1][0].name);
@@ -723,11 +753,28 @@ export const BattleStage = ({
 		await Promise.race([Promise.all(jobs), new Promise((resolve) => window.setTimeout(resolve, 5000))]);
 		readyRef.current = true;
 		if (viewRef.current === view) draw();
-	}, [draw]);
+	}, [draw, measure]);
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		const sizes = new ResizeObserver(() => void fit());
+		const resized = () => {
+			const view = viewRef.current;
+			const { scale, height } = measure(canvas);
+			// a phone that is turned back upright: it is as big as it was, and everything is still there
+			if (view?.scale === scale && view.screen.height === height) draw();
+			else void fit();
+		};
+		let wide = window.innerWidth;
+		let settling = 0;
+		const sizes = new ResizeObserver(() => {
+			window.clearTimeout(settling);
+			if (wide === window.innerWidth) {
+				resized();
+				return;
+			}
+			wide = window.innerWidth;
+			settling = window.setTimeout(resized, SETTLED_MS);
+		});
 		sizes.observe(canvas);
 		const sight = new IntersectionObserver(([entry]) => {
 			visibleRef.current = entry.isIntersecting;
@@ -735,11 +782,12 @@ export const BattleStage = ({
 		});
 		sight.observe(canvas);
 		return () => {
+			window.clearTimeout(settling);
 			sizes.disconnect();
 			sight.disconnect();
 			viewRef.current = undefined;
 		};
-	}, [fit, draw]);
+	}, [fit, draw, measure]);
 
 	// another language: the same battle, painted again
 	const paintKey = [...Object.values(texts), ...teams.flat().flatMap((f) => f.charged.map((m) => m.name))].join('|');
@@ -802,6 +850,8 @@ export const BattleStage = ({
 				setOwn(true);
 				setLook(undefined);
 				setDuel(undefined);
+				everFought = true;
+				setFought(true);
 				nowRef.current.onPlayed?.(winner);
 			}
 		};
@@ -849,6 +899,7 @@ export const BattleStage = ({
 	};
 
 	const pause = useCallback(() => setPlaying(false), []);
+	useSideways(pause);
 	/** On a phone the battle has the whole screen, and the page under it stays where it is. Elsewhere the bottom bar makes room. */
 	const live = duel !== undefined;
 	useEffect(() => {
@@ -988,7 +1039,13 @@ export const BattleStage = ({
 							aria-hidden={inLobby || undefined}
 						/>
 						{inLobby ? (
-							<BattleLobby {...lobby} onFight={fight} onWatch={simulate} pending={pending} />
+							<BattleLobby
+								{...lobby}
+								onFight={fight}
+								onWatch={simulate}
+								onNext={fought ? onNext : undefined}
+								pending={pending}
+							/>
 						) : duel && playing ? (
 							<DuelPad duel={duel} ask={ask} team={teams[0]} height={tall} onPause={pause} />
 						) : resting || duel ? (
@@ -1032,6 +1089,12 @@ export const BattleStage = ({
 						)}
 						{/* in sight for as long as the player's battle is, whatever is going on in it */}
 						{!inLobby && (!!duel || own) && <AutoSwitch on={auto} onChange={changeAuto} />}
+						{/* the menu and the lobby have it too: it is there whatever the phone shows, but for a battle that is being played */}
+						{!resting && !duel && fought && onNext && (
+							<button type='button' className='r-bt-auto r-bt-again' onClick={onNext}>
+								{t('battle:team.newRival')}
+							</button>
+						)}
 					</PhoneFrame>
 
 					{/* the phone shows everything else there is to do */}

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 
@@ -43,6 +43,7 @@ import { SavedPokemon } from './SavedPokemon';
 import { lastFought, rememberFought } from './team-memory';
 import { TeamBattleView } from './TeamBattleView';
 import { SlotPicker, TeamMemberEditor } from './TeamStage';
+import { Upright } from './Upright';
 import { useArena, useBattleJob, useTouched } from './useBattles';
 import { buildRulesOf, useFighters } from './useFighters';
 import { useRandomTeam } from './useRandomTeam';
@@ -118,6 +119,8 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 	const [params, setParams] = useSearchParams();
 	const [pickerFor, setPickerFor] = useState<Side | null>(null);
 	const drawTeam = useRandomTeam(league, data);
+	/** How many opponents in a row were asked for after a battle, and whether the last one has been fought. */
+	const [round, setRound] = useState({ n: 0, met: false });
 	const touched = useTouched();
 	const frameRef = useRef<HTMLDivElement>(null);
 	const [reportSlot, setReportSlot] = useState<HTMLElement | null>(null);
@@ -184,9 +187,24 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 			b: encodeFighter(who[1]),
 			s: encodeShields(with_),
 		});
-	const save = (next: OpenSlots, nextShields = shields) => {
-		touched.hold();
-		setParams(linkTo(next, nextShields), { replace: true, preventScrollReset: true });
+	const save = (next: OpenSlots, nextShields = shields, n = 0) => {
+		// (a fight that begins right away brings the phone into sight itself)
+		if (!n) touched.hold();
+		// the address only changes in a transition, and all of it has to change at once
+		startTransition(() => {
+			// changing a Pokémon or the rules is not asking to fight right away
+			setRound({ n, met: false });
+			setParams(linkTo(next, nextShields), { replace: true, preventScrollReset: true });
+		});
+	};
+	/** Anyone at random but those that are there: any of a team, not only who leads it. */
+	const drawOne = () => {
+		const drawn = drawTeam(open.filter((slot) => slot !== undefined));
+		return drawn?.[Math.floor(Math.random() * drawn.length)];
+	};
+	const nextRival = () => {
+		const drawn = drawOne();
+		if (drawn) save([open[0], drawn], shields, round.n + 1);
 	};
 	const setSlot = (side: Side, slot: TeamSlotDescriptor) => save(side === 0 ? [slot, open[1]] : [open[0], slot]);
 	const setBuild = (side: Side, build: BuildChange): boolean => {
@@ -242,10 +260,16 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 				{log && slots && sides && fighters ? (
 					<BattleStage
 						// another battle starts from its own beginning, not from where the last one was left
-						key={`${slots.map(encodeFighter).join('|')}|${encodeShields(shields)}`}
+						key={`${slots.map(encodeFighter).join('|')}|${encodeShields(shields)}|${round.n}`}
 						battle={{ log, winner, result }}
 						pending={!battle}
-						onPlayed={onPlayed}
+						onPlayed={(won) => {
+							setRound((now) => ({ ...now, met: true }));
+							onPlayed(won);
+						}}
+						onNext={nextRival}
+						// asking for another opponent is asking to fight it
+						fightNow={round.n > 0 && !round.met}
 						newDuel={() => new Duel(ctx, sides, shields)}
 						teams={[[fighters[0]], [fighters[1]]]}
 						gamemaster={data.gamemaster}
@@ -297,9 +321,8 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 									<ActionButton
 										label={t('battle:team.randomSlot')}
 										onClick={() => {
-											// any of the three, not only those who lead a team
-											const drawn = drawTeam(open[0] && [open[0]]);
-											if (drawn) setSlot(0, drawn[Math.floor(Math.random() * drawn.length)]);
+											const drawn = drawOne();
+											if (drawn) setSlot(0, drawn);
 										}}
 									>
 										<ShuffleIcon />
@@ -437,6 +460,7 @@ export const BattleView = ({ leagueRow, ...rest }: Omit<BattleViewProps, 'onPlay
 
 	return (
 		<>
+			<Upright />
 			<div className='r-bt-bar'>
 				{leagueRow}
 				<div className='r-bt-record' role='group' aria-label={t('battle:record.label')}>

@@ -61,17 +61,18 @@ export const useBattleJob = <K extends BattleJob>(
 
 /**
  * The part of a battle's page that was last clicked, which a change of teams or rules leaves where it is on the screen: the phone at the top
- * goes back to its lobby then, and is not as tall. What is changed on the phone itself needs none of that.
+ * goes back to its lobby then, and is not as tall, and the score over it comes and goes. On the phone itself, it is the phone that stays.
  */
 export const useTouched = () => {
-	const part = useRef<Element | null>(null);
+	const part = useRef<() => Element | null | undefined>(undefined);
 	return {
 		onClickCapture: ({ target, currentTarget }: MouseEvent) => {
-			part.current = [...currentTarget.children].find((child) => child.contains(target as Node)) ?? null;
+			const clicked = [...currentTarget.children].find((child) => child.contains(target as Node));
+			// another battle is another phone
+			part.current = () => (clicked?.matches('.r-bt-stage') ? currentTarget.querySelector('.r-bt-phone') : clicked);
 		},
 		hold: () => {
-			const held = part.current;
-			if (held?.isConnected && !held.matches('.r-bt-stage')) holdStill(() => held);
+			if (part.current) holdStill(part.current);
 		},
 	};
 };
