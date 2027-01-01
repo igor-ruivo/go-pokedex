@@ -106,6 +106,13 @@
 		"reset": "Zurücksetzen",
 		"undo": "Rückgängig"
 	},
+	"versus": {
+		"wayBetter": "Du warst viel besser als die KI!",
+		"better": "Du warst besser als die KI",
+		"same": "Du warst etwa so gut wie die KI",
+		"worse": "Du warst schlechter als die KI",
+		"wayWorse": "Du warst viel schlechter als die KI"
+	},
 	"report": {
 		"close": "Hauchdünn",
 		"solid": "Ein solider Sieg",

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ShadowMark } from '../../components/ShadowMark';
@@ -33,15 +32,12 @@ export const BattleLobby = ({
 	leagueLabel,
 	sides,
 	problems = [],
-	options,
 	onFight,
 	onWatch,
 	pending = false,
 }: Lobby & {
 	/** What keeps them from battling. */
 	problems?: ReadonlyArray<string>;
-	/** How the player wants to battle. */
-	options?: ReactNode;
 	onFight?: () => void;
 	/** Not for an opponent the player doesn't know yet. */
 	onWatch?: (() => void) | undefined;
@@ -50,6 +46,7 @@ export const BattleLobby = ({
 }) => {
 	const { t } = useTranslation(['battle', 'teams']);
 	const icon = homeLeagueIcon(league);
+	const simulated = pending || !!onWatch;
 
 	const half = (side: 0 | 1) => {
 		const { title, note, fighters, shields, onPick } = sides[side];
@@ -126,21 +123,26 @@ export const BattleLobby = ({
 					<path data-side={1} d='M0 45 100 9V13L0 49Z' />
 					<path data-side={0} d='M0 49 100 13V17L0 53Z' />
 				</svg>
-				{pending || onWatch ? (
-					<button
-						type='button'
-						className='r-tm-btn'
-						aria-label={t('battle:duel.watch')}
-						disabled={pending}
-						onClick={onWatch}
-					>
-						<PlayIcon playing={false} />
-						{t('battle:duel.simulated')}
-					</button>
-				) : onFight ? (
-					<button type='button' className='r-tm-btn' onClick={onFight}>
-						{t('battle:duel.fight')}
-					</button>
+				{onFight || simulated ? (
+					<div className='r-bt-lobby-ways'>
+						{onFight && (
+							<button type='button' className='r-tm-btn' onClick={onFight}>
+								{t(simulated ? 'battle:duel.play' : 'battle:duel.fight')}
+							</button>
+						)}
+						{simulated && (
+							<button
+								type='button'
+								className={onFight ? 'r-tm-btn r-tm-btn--ghost' : 'r-tm-btn'}
+								aria-label={t('battle:duel.watch')}
+								disabled={pending}
+								onClick={onWatch}
+							>
+								<PlayIcon playing={false} />
+								{t('battle:duel.simulated')}
+							</button>
+						)}
+					</div>
 				) : (
 					<span aria-hidden='true'>VS</span>
 				)}
@@ -151,12 +153,6 @@ export const BattleLobby = ({
 					{problems.map((problem) => (
 						<p key={problem}>{problem}</p>
 					))}
-					{options}
-					{(pending || onWatch) && onFight && (
-						<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={onFight}>
-							{t('battle:duel.play')}
-						</button>
-					)}
 				</div>
 			</div>
 		</div>

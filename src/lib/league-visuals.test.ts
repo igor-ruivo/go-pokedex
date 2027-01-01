@@ -13,6 +13,11 @@ const league = (id: string, title: string, cpCap: number): ILeagueDefinition => 
 });
 
 describe('leagueColor', () => {
+	it('gives the yearly championship cup the same colour and icon in any year', () => {
+		expect(leagueColor('laic2028gbl-1500')).toBe(leagueColor('laic2027gbl-1500'));
+		expect(leagueIcon('laic2028gbl-1500')).toMatch(/laic\.png$/);
+	});
+
 	it('gives a Mega cup the colour of its tier, by cap', () => {
 		expect(leagueColor('mega-1500')).toBe('var(--lg-great)');
 		expect(leagueColor('mega-2500')).toBe('var(--lg-ultra)');
@@ -62,12 +67,13 @@ describe('leagueTitle', () => {
 		});
 	});
 
-	it('names the yearly championship cup after the current year, whatever year its id carries', () => {
-		const title = `${new Date().getFullYear() + 1} GO LAIC`;
-		expect(leagueTitle(league('laic2027-1500', 'LAIC (1500 CP)', 1500), GameLanguage.en)).toEqual({
-			short: title,
-			full: title,
-		});
+	it.each([
+		['laic2027-1500', '2027 GO LAIC'],
+		['laic2027gbl-1500', '2027 GO LAIC'],
+		['laic2028-1500', '2028 GO LAIC'],
+		['laic-1500', 'GO LAIC'],
+	])('names the yearly championship cup after the year in its id: %s', (id, title) => {
+		expect(leagueTitle(league(id, 'LAIC (1500 CP)', 1500), GameLanguage.en)).toEqual({ short: title, full: title });
 	});
 
 	it('names a cup capped at 500 CP by its own name, never as a Great, Ultra or Master League', () => {

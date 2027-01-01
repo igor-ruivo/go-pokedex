@@ -79,7 +79,7 @@ export interface StageText {
 	result: string;
 	/** A Charged Move of the opponent, before it hits… */
 	using: (name: string, move: string) => string;
-	/** …one that is not named, because the player fights a hidden team… */
+	/** …one that is not named, because the player fights this battle themselves… */
 	incoming: string;
 	/** …and any move that has. */
 	used: (name: string, move: string) => string;
@@ -108,7 +108,7 @@ export interface Stage {
 	player: StagePlayer | undefined;
 	teams: readonly [StageTeam, StageTeam];
 
-	/** The player fights a hidden team: as in the game, which Charged Move is coming is only told once it is thrown. */
+	/** The player fights this battle, or has: as in the game, which Charged Move is coming is only told once it is thrown. */
 	unannounced: boolean;
 	winner: Side | null;
 	/** Whether the result is one to celebrate: not one the player lost. */

@@ -5,16 +5,28 @@ import { type BattleAction, createAction, hasMoveTag, type SimMove } from './typ
 
 const DELTA_TIME = 500;
 const CHARGED_MINIGAME_TIME = 10000;
+/** A move that nobody charges, and that comes at once (Gulp Missile), takes less. */
+const INSTANT_MOVE_TIME = 3000;
 /** A battle that hasn't ended after this long (ms of simulated time) is called off. */
 const MAX_BATTLE_TIME = 240000;
 /** …and one that is played: what the game's own settings say (`COMBAT_SETTINGS`, December 2026), as for the switches. */
 export const MAX_DUEL_TIME = 270000;
-/** After a switch, how long it is until the next one (ms of turns: it stands still for a Charged Move). One forced by a faint doesn't count. */
+/**
+ * After a switch, how long it is until the next one, in milliseconds. One forced by a faint doesn't count. As in the game, and in the
+ * battles PvPoke lets one play, this clock goes on during Charged Moves (see `sceneTime`) and while someone picks who comes in for a Pokémon
+ * that fainted. What only takes time to be seen (a Pokémon falling, or coming out, or changing its form) is not counted, as there.
+ */
 export const SWITCH_TIME = 45000;
-/** Switches come before anything else that happens in a turn. */
-const SWITCH_PRIORITY = 1000;
+/** How long a Charged Move holds up the battle, from when it is called until both can go on… */
+export const sceneTime = (instant: boolean) => (instant ? INSTANT_MOVE_TIME : CHARGED_MINIGAME_TIME);
+/** …and the last part of that, once it has hit. */
+const AFTERMATH_TIME = 2000;
+/** Switches come before anything else that happens in a turn… */
+const SWITCH_PRIORITY = 20;
+/** …except right after a Charged Move: then the Fast Moves that were waiting for it to be over land first. */
+const FREE_SWITCH_PRIORITY = SWITCH_PRIORITY - 40;
 
-type Side = 0 | 1;
+export type Side = 0 | 1;
 
 /** One side of a battle at some moment: the Pokémon it has on the field, and its team. */
 export interface SideState {
@@ -37,6 +49,8 @@ interface LogEntry {
 	actor: Side;
 	/** What both sides looked like right after it. */
 	after: [SideState, SideState];
+	/** How much of the wait for the next switch passed while a `duel` stood still for it, in milliseconds, if it did. */
+	counts?: number;
 }
 /** A move that landed. */
 export interface MoveEntry extends LogEntry {
@@ -72,21 +86,29 @@ export interface Duelist {
 	call?: () => number | undefined;
 	/** The teammate they switch to now that they can, by its place in the team, if any. */
 	swap?: () => number | undefined;
+	/** How long they have just taken to pick who comes in for one that fainted, in milliseconds. */
+	picked?: () => number;
 }
 
-/** Who sends in the Pokémon of a team the AI plays; the moves they use are up to `action-logic.ts`. */
+/** Who plays a side of a `duel` that no person does: PvPoke's battle AI (`training-ai.ts`). */
 export interface Coach {
-	/** The teammate to switch to now that it is possible, if any. */
-	swap: () => number | undefined;
-	/** Who comes in for the one that fainted. */
+	/** Judges the matchup anew: something about it has changed. */
+	evaluate: () => void;
+	/** What it does in a turn it can act in; `undefined` is a Fast Move. */
+	act: () => BattleAction | undefined;
+	/** Who comes in for the one that fainted, by their place in the team… */
 	next: () => number;
+	/** …and how long it takes to send them in, in milliseconds. */
+	pickTime: () => number;
+	/** Whether it shields the Charged Move that is coming. It isn't told which one that is. */
+	shields: () => boolean;
 }
 
 export interface Match {
 	/** Without one, the AI plays both sides. */
 	player?: Duelist;
-	/** One for each team of more than one Pokémon that isn't the player's. */
-	coaches?: readonly [Coach | undefined, Coach | undefined];
+	/** Who plays each side that isn't the player's. */
+	coaches: readonly [Coach | undefined, Coach | undefined];
 	/** A random number from 0 to 1: a duel is not the same twice. */
 	random: () => number;
 }
@@ -98,13 +120,47 @@ export interface DuelStep {
 	move?: SimMove;
 }
 /**
- * PvPoke's `Battle`, simulate-mode only: a deterministic, turn-by-turn 1v1
- * between two Pokémon, each driven by the decision AI in `action-logic.ts`.
- * No emulator, no players, no timeline — just the mechanics that decide who
- * wins and by how much.
+ * PvPoke's `Battle`. `simulate` is its simulate mode: a deterministic,
+ * turn-by-turn 1v1 between two Pokémon, each driven by the decision AI in
+ * `action-logic.ts`. No timeline — just the mechanics that decide who wins and
+ * by how much.
  *
- * `duel` is not PvPoke's: the same battle for someone to play, and between teams.
- * Its switches follow the game's battle system of June 2026.
+ * `duel` is its emulate mode, what one plays there under "Training": between
+ * teams, with switches, against its battle AI (`training-ai.ts`). There,
+ * everything goes by timers in real time; here, by the same half seconds, but
+ * whoever runs it says when each of them comes. These things are not as there,
+ * but as in the game:
+ * - The higher Attack always goes first, and with the same Attack chance
+ *   decides. There, one of the two players has one more priority, each in
+ *   every other match, which weighs as much as the higher Attack.
+ * - Whether a Pokémon that has just been knocked out by a Charged Move still
+ *   gets to throw its own (it doesn't) is not settled for the whole match by
+ *   the Attack of the first two.
+ * - A Minior begins in its shell. There, it does only in simulate mode.
+ * - It is over after 4:30. There, only what is simulated ends, after 4 minutes: what one plays goes on for as long as it takes.
+ * - A Charged Move called in the middle of a turn still counts in it.
+ *
+ * Nor are its accidents. These are from its AI thinking with the real
+ * Pokémon, in battles that leave traces on them:
+ * - When the AI's 45 s are over, neither Pokémon moves in that turn.
+ * - Who comes in again can be held up by a cooldown from long ago.
+ * - A Pokémon knocked out by a Charged Move can still land a Fast Move.
+ * - Those battles go by the Great League's CP limit in every league, which
+ *   gives an Aegislash the stats of another level from then on.
+ * - A Mimikyu's Defense falls again and again once its disguise is busted.
+ * - A Minior whose shell breaks can work out its moves against itself.
+ *
+ * And these, from how it changes a form, goes on with a turn, or ends the
+ * battle:
+ * - Morpeko's other Aura Wheel keeps the damage it had against whoever was
+ *   there when it changed.
+ * - With the player down to one Pokémon, the AI's first one left comes in
+ *   at once for one that fainted, whoever it had picked.
+ * - A Gulp Missile waits for the other one's Charged Move of that turn.
+ * - When the last two faint together it is a loss, and not a draw.
+ *
+ * And one is ours: nobody else can switch in the very turn someone comes in
+ * for a Pokémon that fainted, but from the next one on.
  */
 export class SimBattle implements BattleLink, ActionLogicBattle {
 	/** The two on the field. */
@@ -112,8 +168,8 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 	/** Everyone on each side, the one that starts first, and the place of the one on the field. */
 	private teams: [ReadonlyArray<SimPokemon>, ReadonlyArray<SimPokemon>] = [[], []];
 	private slots: [number, number] = [0, 0];
-	/** The battle time from which each side can switch (again). */
-	private switchFrom: [number, number] = [0, 0];
+	/** How long it is until each side can switch (again), in milliseconds. */
+	private switchWaits: [number, number] = [0, 0];
 	private turns = 1;
 	private lastProcessedTurn = 0;
 	private time = 0;
@@ -127,9 +183,11 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 	private roundFormAnimation = false;
 	/** Set only while `record` runs: the log is an observer, it never takes part in the battle. */
 	private log: BattleLog | undefined;
-	/** Set only in a `duel`: who plays, and whether they shield the move coming at them. */
+	/** Set only in a `duel`: who plays, and whether the Charged Move that is coming is shielded. */
 	private match: Match | undefined;
-	private playerShields = false;
+	private shielding = false;
+	/** Whether a Charged Move was the last thing to happen in a turn of a `duel`. */
+	private thrownLast = false;
 	/**
 	 * Who goes first when both throw a Charged Move with the same Attack. PvPoke's simulator doesn't ask: both hit, also the one of a
 	 * Pokémon that has just been knocked out by the other. Its ratings are made that way, so `simulate` does the same. In the game it is
@@ -146,6 +204,10 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		return this.pokemon[side]!;
 	}
 
+	getTeam(side: Side): ReadonlyArray<SimPokemon> {
+		return this.teams[side];
+	}
+
 	/** The places in its team of the Pokémon a side can still send in. */
 	getReserves(side: Side): Array<number> {
 		const reserves: Array<number> = [];
@@ -155,9 +217,38 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		return reserves;
 	}
 
-	/** How long it is until a side can switch, in milliseconds of turns. */
+	/** How long it is until a side can switch, in milliseconds. */
 	getSwitchWait(side: Side): number {
-		return Math.max(0, this.switchFrom[side] - this.turns) * DELTA_TIME;
+		return this.switchWaits[side];
+	}
+
+	/** Lets the clock of the switches go on for half a second. The AI thinks again once it can switch. Only a `duel` has any of that. */
+	private passSwitchTime() {
+		if (!this.match) return;
+		const waits = this.switchWaits;
+		for (const side of [0, 1] as const) {
+			const ends = waits[side] > 0 && waits[side] <= DELTA_TIME;
+			waits[side] = Math.max(0, waits[side] - DELTA_TIME);
+			if (ends) this.match.coaches[side]?.evaluate();
+		}
+	}
+
+	/** The battle stands still for so long, and only what is counted in time goes on. */
+	private standStill(time: number) {
+		for (let passed = 0; passed < time; passed += DELTA_TIME) {
+			for (const poke of this.pokemon) poke!.cooldown = Math.max(0, poke!.cooldown - DELTA_TIME);
+			this.passSwitchTime();
+		}
+	}
+
+	/** Has the AI judge the matchup as it now is, for each side it plays. */
+	private evaluate() {
+		for (const coach of this.match?.coaches ?? []) coach?.evaluate();
+	}
+
+	/** Whether one plays (or the AI does, as in a battle one plays) or it is only worked out: PvPoke's AI makes a difference in one case. */
+	getMode(): 'simulate' | 'emulate' {
+		return this.match ? 'emulate' : 'simulate';
 	}
 
 	getTurns(): number {
@@ -226,9 +317,9 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 	/**
 	 * A battle against the AI, for someone to play, between Pokémon or between teams. It stands still before each turn and before the
 	 * turn ends, for whoever runs it to keep the time: what is done in a turn is decided as it begins, except for a Charged Move,
-	 * which can be called for as long as it lasts, and everything comes of it as it ends. It also does wherever the game asks something: whether they use a shield (the answer to `shield`),
-	 * and who comes in for a Pokémon that fainted (its place in the team, the answer to `replace`). Charged Moves are always fully
-	 * charged. What happens is written to `log`.
+	 * which can be called for as long as it lasts, and everything comes of it as it ends. It also does wherever the game asks something: whether
+	 * they use a shield (the answer to `shield`), and who comes in for a Pokémon that fainted (its place in the team, the answer to
+	 * `replace`). Charged Moves are always fully charged. What happens is written to `log`.
 	 */
 	*duel(match: Match, log: BattleLog): Generator<DuelStep, void, number | boolean | undefined> {
 		// always the two on the field: it changes with them
@@ -238,9 +329,12 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		this.toss = () => (match.random() < 0.5 ? 0 : 1);
 		this.log = log;
 		this.start(...both);
+		for (const poke of this.teams.flat()) poke.shieldsUsed = 0;
 
 		while (this.time <= MAX_DUEL_TIME) {
 			yield { kind: 'turn' };
+			// twice, as there: when the two come out, and as the battle begins. What it settled on the first time still counts the next time it judges
+			if (this.turns === 1) for (let i = 0; i < 2; i++) this.evaluate();
 			this.beginTurn(...both);
 			if (player) {
 				yield { kind: 'end' };
@@ -249,16 +343,13 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			while (this.actionIndex < this.turnActions.length) {
 				const action = this.turnActions[this.actionIndex];
 				// a scripted move (Gulp Missile) is neither charged nor shielded
-				if (
-					player &&
-					action.type === 'charged' &&
-					action.actor !== player.side &&
-					typeof action.value === 'number' &&
-					both[player.side].shields > 0 &&
-					this.canTake(action, both)
-				) {
-					const move = both[action.actor].chargedMoves[action.value];
-					this.playerShields = Boolean(yield { kind: 'shield', move });
+				if (action.type === 'charged' && typeof action.value === 'number' && this.canTake(action, both)) {
+					const target = action.actor === 0 ? 1 : 0;
+					if (target !== player?.side) this.shielding = Boolean(coaches[target]?.shields());
+					else if (both[target].shields > 0) {
+						const move = both[action.actor].chargedMoves[action.value];
+						this.shielding = Boolean(yield { kind: 'shield', move });
+					}
 				}
 				this.takeAction(both);
 			}
@@ -267,17 +358,34 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 
 			const fainted = ([0, 1] as const).filter((side) => both[side].hp <= 0);
 			if (fainted.some((side) => this.getReserves(side).length === 0)) return;
+			// the turn after a Charged Move comes first: whoever is still there can switch in it
+			if (fainted.length === 0 || this.thrownLast) continue;
+
+			for (const poke of both) poke.cooldown = 0;
 			// when both have fainted, neither knows who the other one sends in
-			const next = fainted.map((side) => (side === player?.side ? undefined : coaches?.[side]?.next()));
+			const next = fainted.map((side) => coaches[side]?.next());
+			let wait = Math.max(0, ...fainted.map((side) => coaches[side]?.pickTime() ?? 0));
 			for (const [i, side] of fainted.entries()) {
 				// with one left there is nothing to pick
-				if (side === player?.side && this.getReserves(side).length > 1) next[i] = Number(yield { kind: 'replace' });
+				if (side !== player?.side || this.getReserves(side).length === 1) continue;
+				next[i] = Number(yield { kind: 'replace' });
+				wait = Math.max(wait, player.picked?.() ?? 0);
 			}
+			// whoever comes is only seen on the next tick
+			wait = Math.floor(wait / DELTA_TIME) * DELTA_TIME;
+			this.standStill(wait);
+
+			// they come in in a turn of their own, in which nobody else does anything
+			this.passSwitchTime();
 			fainted.forEach((side, i) => {
 				const reserves = this.getReserves(side);
 				const slot = next[i];
-				this.bringIn(side, slot !== undefined && reserves.includes(slot) ? slot : reserves[0], true);
+				this.bringIn(side, slot !== undefined && reserves.includes(slot) ? slot : reserves[0], wait);
 			});
+			this.previousTurnActions = [];
+			this.time += DELTA_TIME;
+			this.lastProcessedTurn = this.turns++;
+			log.turns = this.lastProcessedTurn;
 		}
 	}
 	/** The player's Charged Move, when it was called during the turn that ends: only if they were free to act in it. */
@@ -291,6 +399,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			return;
 		const slot = player.call?.();
 		if (slot === undefined) return;
+		poke.cooldown += DELTA_TIME;
 		this.turnActions.push(this.chargedAction(poke, both[player.side === 0 ? 1 : 0], slot));
 		this.sortTurnActions();
 	}
@@ -304,15 +413,11 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 	}
 
 	private start(first: SimPokemon, second: SimPokemon) {
-		first.reset();
-		second.reset();
-		for (const team of this.teams) for (let slot = 1; slot < team.length; slot++) team[slot].reset();
-
-		// Species that change form as the battle begins (Minior Core -> Meteor)
-		for (const team of this.teams) {
-			for (const poke of team) {
-				if (poke.formChange?.trigger === 'battle_start') poke.changeForm(poke.formChange.alternativeFormId!);
-			}
+		// one after the other, as there: the second one figures its moves against the first as it begins the battle
+		for (const poke of [first, second, ...this.teams.flatMap((team) => team.slice(1))]) {
+			poke.reset();
+			// Species that change form as the battle begins (Minior Core -> Meteor)
+			if (poke.formChange?.trigger === 'battle_start') poke.changeForm(poke.formChange.alternativeFormId!);
 		}
 
 		this.figurePriority(first, second);
@@ -323,7 +428,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		this.lastProcessedTurn = 0;
 		this.queuedActions = [];
 		this.turnActions = [];
-		this.switchFrom = [0, 0];
+		this.switchWaits = [0, 0];
 
 		if (this.log) this.log.start = this.sideStates();
 	}
@@ -350,32 +455,43 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		return [stateOf(0), stateOf(1)];
 	}
 
-	/** Puts another Pokémon of a team on the field. What the one it comes in for had begun is over. */
-	private bringIn(side: Side, slot: number, fainted: boolean) {
+	/**
+	 * Puts another Pokémon of a team on the field: for one that its trainer takes back, or for one that has fainted, whose trainer took so
+	 * long to pick it.
+	 */
+	private bringIn(side: Side, slot: number, wait = 0) {
+		const [last, other] = [this.getActive(side), this.getActive(side === 0 ? 1 : 0)];
+		const fainted = last.hp <= 0;
+		if (fainted) {
+			other.cooldown = 500;
+		} else {
+			this.switchWaits[side] = SWITCH_TIME;
+			last.switchOut();
+		}
 		const poke = this.teams[side][slot];
-		const { shields } = this.pokemon[side]!;
 		this.pokemon[side] = poke;
 		this.slots[side] = slot;
-		poke.switchIn(shields);
+		poke.switchIn(last.shields);
 		// the other one's moves do something else to this one
-		this.getActive(side === 0 ? 1 : 0).resetMoves();
+		other.resetMoves();
 		this.figurePriority(this.pokemon[0]!, this.pokemon[1]!);
-		this.queuedActions = this.queuedActions.filter((action) => action.actor !== side);
 		this.log?.entries.push({
 			category: 'switch',
-			turn: fainted ? this.lastProcessedTurn : this.turns,
+			turn: fainted ? this.turns - 1 : this.turns,
 			actor: side,
 			slot,
 			fainted,
 			after: this.sideStates(),
+			counts: wait,
 		});
+		this.evaluate();
 	}
 
-	/** Who a side switches to this turn: it needs someone to send in, and time to have passed since the last switch. */
-	private switchOf(side: Side): number | undefined {
-		const { match } = this;
-		if (!match || this.teams[side].length < 2 || this.getSwitchWait(side) > 0) return undefined;
-		const slot = match.player?.side === side ? match.player.swap?.() : match.coaches?.[side]?.swap();
+	/** Who the player switches to this turn: they need someone to send in, and time to have passed since the last switch. */
+	private switchOf({ side, swap }: Duelist): number | undefined {
+		if (this.teams[side].length < 2) return undefined;
+		if (this.getActive(side).hp > 0 && this.getSwitchWait(side) > 0) return undefined;
+		const slot = swap?.();
 		return slot !== undefined && this.getReserves(side).includes(slot) ? slot : undefined;
 	}
 	private step(first: SimPokemon, second: SimPokemon) {
@@ -392,6 +508,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		this.roundChargedMoveUsed = 0;
 		this.roundShieldUsed = false;
 		this.roundFormAnimation = false;
+		this.thrownLast = false;
 
 		if (this.turns > this.lastProcessedTurn) this.turnActions = [];
 
@@ -400,6 +517,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			poke.chargedMovesOnly = false;
 			if (this.turns > this.lastProcessedTurn) poke.hasActed = false;
 		}
+		this.passSwitchTime();
 
 		let chargedMoveLastTurn = this.previousTurnActions.find((a) => a.type === 'charged');
 		const cooldownsToSet = [first.cooldown, second.cooldown];
@@ -414,7 +532,8 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 				// Only 0-turn switches are allowed after a Charged Attack sequence
 				if (chargedMoveLastTurn && action.type !== 'switch') continue;
 
-				if (poke.hp > 0 && opponent.hp > 0) {
+				// a switch is still possible once one of them has fainted, a move is not
+				if (action.type === 'switch' || (poke.hp > 0 && opponent.hp > 0)) {
 					let valid = true;
 
 					if (action.type === 'fast') {
@@ -440,10 +559,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 
 			if (action.type === 'switch') {
 				valid = true;
-				// …but a Fast Move that was only waiting for a Charged Move to be over still lands before its user leaves
-				for (const own of this.turnActions) {
-					if (own.actor === action.actor) own.settings.priority = SWITCH_PRIORITY + 1;
-				}
+				action.settings.priority += chargedMoveLastTurn ? FREE_SWITCH_PRIORITY : SWITCH_PRIORITY;
 			} else if (action.type === 'fast' || action.type === 'charged') {
 				const timeSinceActivated = (this.turns - action.turn) * 500;
 				const requiredTimeToPass = action.type === 'fast' ? both[action.actor].fastMove.cooldown - 500 : 0;
@@ -500,7 +616,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			}
 
 			case 'switch':
-				return poke.hp > 0;
+				return poke.hp < 1 || (poke.cooldown === 0 && this.getSwitchWait(action.actor as Side) === 0);
 
 			default:
 				return true;
@@ -510,6 +626,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 	private takeAction(both: [SimPokemon, SimPokemon]) {
 		const action = this.turnActions[this.actionIndex++];
 		action.valid = this.canTake(action, both);
+		this.thrownLast = action.type === 'charged' && action.valid;
 		this.processAction(action, both[action.actor], both[1 - action.actor]);
 	}
 
@@ -539,23 +656,25 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		return typeof action.value === 'number' ? poke.chargedMoves[action.value] : poke.getExtraChargedMove(action.value);
 	}
 
-	/** What a Pokémon does this turn: the AI's Charged Move, otherwise a Fast Move. */
+	/** What a Pokémon does this turn: the AI's Charged Move, otherwise a Fast Move. In a `duel` it can also be a switch. */
 	private getTurnAction(poke: SimPokemon, opponent: SimPokemon): BattleAction | null {
 		if (poke.cooldown !== 0 || poke.hasActed) return null;
 
 		poke.hasActed = true;
 
-		const { match } = this;
-		const switchTo = match && this.switchOf(poke.index as Side);
-		if (switchTo !== undefined) return createAction('switch', poke.index, this.turns, switchTo, SWITCH_PRIORITY);
-
+		const { player, coaches } = this.match ?? {};
 		let decision: BattleAction | undefined;
-		if (match?.player?.side === poke.index) {
+		if (player?.side === poke.index) {
+			const slot = this.switchOf(player);
+			if (slot !== undefined) return createAction('switch', poke.index, this.turns, slot, poke.priority);
 			// nobody acts in the turn after a Charged Move: what they want is still there in the next one
 			if (this.previousTurnActions.some((a) => a.type === 'charged')) return null;
-			const wanted = match.player.act();
+			const wanted = player.act();
 			if (wanted === undefined) return null;
 			if (wanted !== 'fast') return this.chargedAction(poke, opponent, wanted);
+		} else if (coaches) {
+			if (poke.hp <= 0) return null;
+			decision = coaches[poke.index as Side]?.act();
 		} else {
 			decision = decideAction(this, poke, opponent);
 		}
@@ -586,22 +705,35 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			case 'charged': {
 				const move = this.resolveChargedMove(poke, action);
 				if (move && poke.energy >= move.energy) {
-					this.landMove(action, poke, opponent, move);
+					if (this.match) this.throwMove(action, poke, opponent, move);
+					else this.landMove(action, poke, opponent, move);
 					this.roundChargedMoveUsed++;
 				}
 				break;
 			}
 
-			case 'switch': {
-				const side = action.actor as Side;
-				this.bringIn(side, Number(action.value), false);
-				this.switchFrom[side] = this.turns + SWITCH_TIME / DELTA_TIME;
+			case 'switch':
+				this.bringIn(action.actor as Side, Number(action.value));
 				break;
-			}
 
 			default:
 				break;
 		}
+	}
+
+	/** A Charged Move of a `duel`: the battle stands still for it. The AI judges what comes of it as it hits, not once all of that is over. */
+	private throwMove(action: BattleAction, poke: SimPokemon, opponent: SimPokemon, move: SimMove) {
+		const time = sceneTime(hasMoveTag(move, 'instant'));
+		// when it is the last thing in this turn, whatever Fast Move is on no longer holds anyone up: the AI may judge the matchup meanwhile
+		if (this.actionIndex >= this.turnActions.length) for (const both of [poke, opponent]) both.cooldown = DELTA_TIME;
+		this.standStill(time - AFTERMATH_TIME);
+		this.landMove(action, poke, opponent, move);
+		if (opponent.hp > 0) this.evaluate();
+		// what else there is in this turn only comes on the tick after it
+		const rest = this.actionIndex < this.turnActions.length ? DELTA_TIME : 0;
+		const entry = this.log?.entries.at(-1);
+		if (entry) entry.counts = time + rest;
+		this.standStill(AFTERMATH_TIME + rest);
 	}
 
 	/** Uses a move and, when the battle is being recorded, notes what it did. */
@@ -627,28 +759,6 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		});
 	}
 
-	/**
-	 * Whether the AI shields a Charged Move of the player's. Unlike a simulated side, it doesn't know which one is coming, only
-	 * which ones there is energy for: when just some of those are worth a shield it has to guess, and can be baited.
-	 */
-	private guessesShield(attacker: SimPokemon, defender: SimPokemon, thrown: SimMove, random: () => number): boolean {
-		// with teammates still to come, a shield is not for one that is about to faint and has nothing left to throw
-		if (
-			defender.hp < defender.stats.hp * 0.2 &&
-			!defender.activeChargedMoves.some((move) => move.energy <= defender.energy) &&
-			this.getReserves(defender.index as Side).length > 0
-		)
-			return false;
-		// what the move cost has been paid by now
-		const energy = attacker.energy + thrown.energy;
-		const possible = attacker.activeChargedMoves.filter((move) => move.energy <= energy);
-		const worth = possible.filter((move) => {
-			const damage = calculateDamage(attacker, defender, move);
-			return damage >= defender.hp * 0.5 || damage >= defender.stats.hp * 0.35;
-		});
-		return worth.length === possible.length || (worth.length > 0 && random() < 0.65);
-	}
-
 	/** Applies a move: damage (through a shield, if the defender uses one), energy, stat changes and form changes. */
 	private useMove(attacker: SimPokemon, defender: SimPokemon, move: SimMove) {
 		let defenderUsedShield = false;
@@ -670,7 +780,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 		if (move.category === 'charged') {
 			attacker.energy -= move.energy;
 
-			const chargedMoveTime = hasMoveTag(move, 'instant') ? 3000 : CHARGED_MINIGAME_TIME;
+			const chargedMoveTime = sceneTime(hasMoveTag(move, 'instant'));
 
 			if (this.oneByOne && this.roundChargedMoveUsed > 0 && !this.roundShieldUsed) {
 				this.time += chargedMoveTime;
@@ -742,16 +852,14 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 					useShield = shieldDecision.value;
 				}
 
-				if (this.match) {
-					useShield =
-						this.match.player?.side === defender.index
-							? this.playerShields
-							: this.guessesShield(attacker, defender, move, this.match.random);
-				}
+				// in a duel that has been decided before
+				if (this.match) useShield = this.shielding;
 
 				if (useShield) {
 					damage = 1;
 					defender.shields--;
+					// not in the battles the AI only thinks through, on the same Pokémon
+					if (this.match) defender.shieldsUsed++;
 					this.roundShieldUsed = true;
 					defenderUsedShield = true;
 
@@ -849,7 +957,11 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			}
 		}
 
-		if (defender.hp <= 0) defender.faintSource = move.category;
+		if (defender.hp <= 0) {
+			defender.faintSource = move.category;
+			// whatever Fast Move is still on comes to nothing
+			if (this.match) this.queuedActions = [];
+		}
 	}
 
 	/**

@@ -303,7 +303,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 						}}
 						pending={known && !fought}
 						secret={!known}
-						unannounced={secret}
+						hushed={secret}
 						newDuel={() => new Duel(ctx, [team, theirs], shields)}
 						onPlayed={(won) => {
 							setRound((now) => ({ ...now, met: true }));

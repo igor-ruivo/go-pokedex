@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PokemonDisc } from '../../components/PokemonDisc';
 import { PokemonPickerModal } from '../../components/PokemonPickerModal';
 import { RankMedal } from '../../components/RankMedal';
 import { ShadowMark } from '../../components/ShadowMark';
@@ -382,10 +383,7 @@ const PokemonPicker = ({
 								onClick={() => onPick(r.speciesId)}
 							>
 								<RankMedal rank={position} className='r-tm-picker-medal' />
-								<span className='r-search-sprite r-ctr-art'>
-									{p.isShadow && <ShadowMark />}
-									<SpriteImg pokemon={p} loading='lazy' />
-								</span>
+								<PokemonDisc pokemon={p} />
 								<span className='r-tm-picker-info'>
 									<span className='r-search-name'>{cleanName(p.speciesName)}</span>
 									<span className='r-tm-picker-meta'>

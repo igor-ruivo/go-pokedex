@@ -6,6 +6,7 @@ import { alpha, bump, clamp01, type Ctx, easeIn, easeOut, glow, lerp, noise, typ
 import {
 	ATTACK,
 	changeAt,
+	COME_OUT_MS,
 	FAINT_MS,
 	fallAt,
 	fastAt,
@@ -121,14 +122,23 @@ const breathe = (ms: number, side: Side): Pose => {
 	return { dx: 0, dy: 0, sx: 1 - breath * 0.006, sy: 1 + breath * 0.011, turn: 0, opacity: 1, white: 0 };
 };
 
-/** The last time a side sent a Pokémon in, as time since then: `quick` is a switch, otherwise it comes out of its Poké Ball. */
-const arrivalOf = (stage: Stage, side: Side, ms: number) => {
-	const swap = swapAt(stage.script, side, ms);
-	if (!swap) return { since: ms - side * 180, quick: false, leave: 0, scene: 0 };
-	return { since: ms - swap.start, quick: !swap.entry.fainted, leave: swap.shown - swap.start, scene: swap.start };
-};
 /** When the ball opens, how long the Pokémon takes to grow out of it, and when it stops being all white. */
 const OPEN = { at: 560, grow: 420, white: 880, fade: 420 };
+/**
+ * The same for a switch, where the one that was there goes back first. All of it takes the three turns the game gives a Pokémon that comes
+ * out, but it is only seen: the switch still costs the one turn it does, and the battle goes on meanwhile. So the new one is there early,
+ * before anything it does lands, and what is left is the light going out.
+ */
+const OPEN_QUICK = { at: 460, grow: 380, white: 840, fade: COME_OUT_MS - 840 };
+/** The last time a side sent a Pokémon in, as time since then. When it is a switch, the one before it is still there until `leave`. */
+const arrivalOf = (stage: Stage, side: Side, ms: number) => {
+	const swap = swapAt(stage.script, side, ms);
+	if (!swap) return { since: ms - side * 180, leave: 0, scene: 0, open: OPEN, bar: OPEN.white };
+	const [since, leave, scene] = [ms - swap.start, swap.shown - swap.start, swap.start];
+	return swap.entry.fainted
+		? { since, leave, scene, open: OPEN, bar: OPEN.white }
+		: { since, leave, scene, open: OPEN_QUICK, bar: OPEN_QUICK.at };
+};
 
 /** A Fast Move that is seen at a moment. */
 type Seen = FastMoment & { hit: StageHit };
@@ -148,20 +158,13 @@ const fieldPose = (
 	const len = Math.hypot(other.x - me.x, other.y - me.y) || 1;
 	const dir = { x: (other.x - me.x) / len, y: (other.y - me.y) / len };
 
-	const { since, quick, leave, scene } = arrivalOf(stage, side, ms);
-	const size = quick
-		? since < leave
-			? 1 - easeIn(clamp01(since / leave))
-			: easeOut(clamp01((since - leave) / 240))
-		: easeOut(clamp01((since - OPEN.at) / OPEN.grow));
+	const { since, leave, scene, open } = arrivalOf(stage, side, ms);
+	const leaves = leave > 0 && since < leave;
+	const size = leaves ? 1 - easeIn(clamp01(since / leave)) : easeOut(clamp01((since - open.at) / open.grow));
 	pose.sx *= size;
 	pose.sy *= size;
 	pose.opacity = size > 0 ? 1 : 0;
-	pose.white = quick
-		? since < leave
-			? 1
-			: 1 - clamp01((since - leave - 140) / 260)
-		: 1 - clamp01((since - OPEN.white) / OPEN.fade);
+	pose.white = leaves ? 1 : 1 - clamp01((since - open.white) / open.fade);
 
 	for (const { hit, start, impact, now, weight, halted } of near) {
 		// what happened to the one that stood there before is not this one's to feel
@@ -291,13 +294,13 @@ const drawPokemon = (ctx: Ctx, stage: Stage, side: Side, state: SideState, pose:
 	if (shadow) fire(14, 18, 15);
 };
 
-/** The Poké Ball that brings a Pokémon out, and the light it opens in. A switch is only the light. */
+/** The Poké Ball that brings a Pokémon out, and the light it opens in. */
 const drawEntrance = (ctx: Ctx, stage: Stage, side: Side, spot: Spot, ms: number) => {
-	const { since, quick, leave } = arrivalOf(stage, side, ms);
+	const { since, leave, open } = arrivalOf(stage, side, ms);
 	const { middle, scale } = spot;
-	const t = clamp01(since / OPEN.at);
+	const t = clamp01((since - leave) / (open.at - leave));
 	const { ball } = stage.art;
-	if (!quick && since > 0 && t < 1 && ball) {
+	if (t > 0 && t < 1 && ball) {
 		const from = side === 0 ? { x: -40, y: middle.y + 130 } : { x: STAGE_W + 10, y: middle.y - 20 };
 		const r = 15 * scale;
 		ctx.save();
@@ -306,8 +309,8 @@ const drawEntrance = (ctx: Ctx, stage: Stage, side: Side, spot: Spot, ms: number
 		ctx.drawImage(ball, -r, -r, r * 2, r * 2);
 		ctx.restore();
 	}
-	const open = (since - (quick ? leave * 0.6 : OPEN.at)) / 520;
-	if (open > 0 && open < 1) glow(ctx, middle.x, middle.y, 165 * scale * easeOut(open), '#bfe3ff', 1 - open);
+	const light = (since - open.at) / 520;
+	if (light > 0 && light < 1) glow(ctx, middle.x, middle.y, 165 * scale * easeOut(light), '#bfe3ff', 1 - light);
 };
 
 const drawTrainer = (ctx: Ctx, stage: Stage, at: Point, h: number) => {
@@ -589,8 +592,8 @@ export const drawStage = (ctx: Ctx, stage: Stage, screen: Screen, ms: number) =>
 			drawMissile(ctx, sprite, attack.color, beak, attack.to, sizes, (ms - start) / (impact - start));
 		}
 		for (const side of [1, 0] as const) {
-			const { since, quick, leave } = arrivalOf(stage, side, ms);
-			const out = clamp01((since - (quick ? leave : OPEN.white)) / 200);
+			const { since, bar } = arrivalOf(stage, side, ms);
+			const out = clamp01((since - bar) / 200);
 			const gone = fallAt(script, side, ms) === undefined ? 1 : 1 - clamp01((ms - fallAt(script, side, ms)!) / 400);
 			const shown = Math.min(out, gone, 1 - clamp01((ms - script.result) / 300));
 			if (shown <= 0) continue;

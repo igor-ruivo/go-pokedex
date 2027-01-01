@@ -3,9 +3,8 @@ import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BuddyMark, SuperMegaMark } from '../../components/BuddyMark';
+import { PokemonDisc } from '../../components/PokemonDisc';
 import { RankMedal } from '../../components/RankMedal';
-import { ShadowMark } from '../../components/ShadowMark';
-import { SpriteImg } from '../../components/Sprite';
 import { useLanguage } from '../../contexts/language-context';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import type { RankedTeam, TeamLeague } from '../../DTOs/ITeamBuilder';
@@ -248,20 +247,11 @@ export const TeamCard = ({
 									<path d='m9 5 7 7-7 7' />
 								</svg>
 							)}
-							<span
-								className='r-tm-board-member'
-								data-role={role}
-								style={{
-									['--tc' as string]: typeVar(p.types[0]),
-									['--tc2' as string]: typeVar(p.types[1] ?? p.types[0]),
-								}}
-							>
-								<span className='r-tm-board-art'>
-									{p.isShadow && <ShadowMark />}
+							<span className='r-tm-board-member' data-role={role} style={{ ['--tc' as string]: typeVar(p.types[0]) }}>
+								<PokemonDisc pokemon={p}>
 									{marks.crown && <BuddyMark disabled={marks.crown === 'off'} />}
 									{marks.superMega && <SuperMegaMark disabled={marks.superMega === 'off'} />}
-									<SpriteImg pokemon={p} loading='lazy' />
-								</span>
+								</PokemonDisc>
 								<span className='r-tm-board-text'>
 									<b className='r-tm-board-name' title={name}>
 										{name}

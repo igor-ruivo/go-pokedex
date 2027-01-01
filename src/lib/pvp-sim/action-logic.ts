@@ -6,6 +6,8 @@ import { type BattleAction, createAction, type SimMove } from './types';
 export interface ActionLogicBattle {
 	getTurns: () => number;
 	getQueuedActions: () => ReadonlyArray<BattleAction>;
+	/** Whether the battle is only worked out, or played (see `SimBattle.duel`). */
+	getMode: () => 'simulate' | 'emulate';
 }
 
 /** State the AI's planner walks: how it would spend energy to knock the opponent out. */
@@ -815,7 +817,7 @@ export const decideAction = (
 
 	// Aegislash (Shield) builds energy to spend fewer turns in Blade form
 	if (poke.activeFormId === 'aegislash_shield' && poke.energy < 100 - poke.fastMove.energyGain / 2) {
-		if (best.damage < opponent.hp) return undefined;
+		if (battle.getMode() === 'emulate' || best.damage < opponent.hp) return undefined;
 	}
 
 	return chargedAction(battle, poke, poke.chargedMoves.indexOf(planned()));

@@ -2,8 +2,7 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { ShadowMark } from '../../components/ShadowMark';
-import { SpriteImg } from '../../components/Sprite';
+import { PokemonDisc } from '../../components/PokemonDisc';
 import { useLanguage } from '../../contexts/language-context';
 import type { ActiveLeague } from '../../DTOs/IActiveLeague';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
@@ -64,10 +63,7 @@ export const PvpCounters = ({ pokemon, league }: { pokemon: IGamemasterPokemon; 
 							style={{ ['--tc' as string]: typeVar(p.types[0]) }}
 						>
 							<span className='r-ctr-rank'>{i + 1}</span>
-							<span className='r-ctr-art'>
-								{p.isShadow && <ShadowMark />}
-								<SpriteImg pokemon={p} loading='lazy' />
-							</span>
+							<PokemonDisc pokemon={p} />
 							<span className='r-ctr-name'>{cleanName(p.speciesName)}</span>
 							{/* wide screens: the moves that opponent is ranked with, and the matchup as a bar */}
 							<span className='r-ctr-detail'>

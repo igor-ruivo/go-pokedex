@@ -5,7 +5,16 @@ import { Link } from 'react-router-dom';
 import { ShadowMark } from '../../components/ShadowMark';
 import { goSpriteUrl, SpriteImg } from '../../components/Sprite';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
-import { type BattleOutcome, ratingsOf, SHIELD_COUNTS, type Shields, type Winner } from '../../lib/battle-sim';
+import { type BattleStory, tellBattle } from '../../lib/battle-report';
+import {
+	type BattleOutcome,
+	type Comparison,
+	ratingsOf,
+	SHIELD_COUNTS,
+	type Shields,
+	turnClock,
+	type Winner,
+} from '../../lib/battle-sim';
 import { artOf, boxOf, formsOf } from '../../lib/battle-stage/forms';
 import type { StageMove } from '../../lib/battle-stage/stage';
 import { R } from '../../lib/nav';
@@ -74,34 +83,115 @@ export const BattleWait = () => (
 	</div>
 );
 
-/** How the simulation ends, in a line: who wins, between the scores of the two sides. */
+/** The battle the player fought, once there is one: whether it is the one that is told, instead of the simulated one. */
+export interface OwnBattle {
+	shown: boolean;
+	onShow: (own: boolean) => void;
+	/** How they did next to the AI, once that is known. */
+	versus: Comparison | undefined;
+}
+/** The way from the simulated battle to the player's own, and back. */
+export const WhoseBattle = ({ shown, onShow }: OwnBattle) => {
+	const { t } = useTranslation('battle');
+	return (
+		<div className='r-seg r-bt-whose' role='group' aria-label={t('battle:mode.label')}>
+			{[false, true].map((mine) => (
+				<button
+					key={String(mine)}
+					type='button'
+					data-active={shown === mine}
+					aria-pressed={shown === mine}
+					onClick={() => onShow(mine)}
+				>
+					{mine ? t('battle:duel.yours') : t('battle:duel.simulated')}
+				</button>
+			))}
+		</div>
+	);
+};
+
+/** What else there is to say of how a battle ended: how close it was, what is left of whom, and how long it took. */
+export const OutcomeNote = ({
+	story,
+	winner,
+	own,
+}: {
+	story: BattleStory;
+	winner: Winner;
+	own: OwnBattle | undefined;
+}) => {
+	const { t } = useTranslation('battle');
+	const left = story.deeds.map((side) => side.filter(({ hp }) => hp > 0).length);
+	const summary =
+		story.deeds[0].length > 1
+			? t('battle:team.left', { n: `${left[0]}–${left[1]}` })
+			: winner === null
+				? ''
+				: t('battle:hpLeft', { hp: story.deeds[winner][0].hp, max: story.deeds[winner][0].maxHp });
+	const margin =
+		story.margin &&
+		// no need to rub it in
+		!(own?.shown && winner === 1) &&
+		{
+			close: t('battle:report.close'),
+			solid: t('battle:report.solid'),
+			clear: t('battle:report.clear'),
+		}[story.margin];
+	return <p className='r-bt-note'>{[margin, summary, turnClock(story.turns)].filter((part) => part).join(' · ')}</p>;
+};
+/** Whether the player did better than the AI would have in their place, or worse. */
+export const Versus = ({ shown, versus }: OwnBattle) => {
+	const { t } = useTranslation('battle');
+	if (!shown || !versus) return null;
+	return (
+		<p className='r-bt-versus' data-versus={versus}>
+			{
+				{
+					wayBetter: t('battle:versus.wayBetter'),
+					better: t('battle:versus.better'),
+					same: t('battle:versus.same'),
+					worse: t('battle:versus.worse'),
+					wayWorse: t('battle:versus.wayWorse'),
+				}[versus]
+			}
+		</p>
+	);
+};
+
+/** How a battle ends, in short: who wins, between the scores of the two sides, and the little there is to add to that. */
 export const Outcome = ({
 	log,
 	winner,
 	result,
+	own,
 	pending = false,
 }: {
 	log: BattleLog;
 	winner: Winner;
 	result: string;
+	own: OwnBattle | undefined;
 	/** Nobody knows yet: the rest is only there to take as much room as it will. */
 	pending?: boolean;
 }) => {
 	const { t } = useTranslation(['battle', 'teams']);
 	const scores = useMemo(() => ratingsOf(log), [log]);
+	const story = useMemo(() => tellBattle(log, winner), [log, winner]);
 	return (
 		<div
 			className='r-bt-outcome'
 			data-pending={pending ? '' : undefined}
 			title={pending ? undefined : `${t('teams:score.heading')}: ${t('battle:ratingHint')}`}
 		>
+			{own && <WhoseBattle {...own} />}
 			{pending && <Simulating />}
 			<Score rating={scores[0]} />
 			<p>
-				<small>{t('battle:duel.simulated')}</small>
+				{!own && <small>{t('battle:duel.simulated')}</small>}
 				<b data-side={winner ?? undefined}>{result}</b>
 			</p>
 			<Score rating={scores[1]} />
+			<OutcomeNote story={story} winner={winner} own={own} />
+			{own && <Versus {...own} />}
 		</div>
 	);
 };

@@ -46,6 +46,8 @@ export class SimPokemon {
 	shadowAtkMult = 1;
 	shadowDefMult = 1;
 	tags: ReadonlyArray<string>;
+	/** How strong a Mega's “+” move is: 4 at Super Max Level, else 3 (Max Level, upstream's default); 0 when it isn't a Mega. */
+	readonly megaLevel: number;
 	formChange: SimSpecies['formChange'];
 
 	fastMove: SimMove;
@@ -60,6 +62,8 @@ export class SimPokemon {
 	cooldown = 0;
 	shields = 0;
 	startingShields = 0;
+	/** How many of its team's shields it has used itself in a battle that is played (upstream's `battleStats.shieldsUsed`). */
+	shieldsUsed = 0;
 	hasActed = false;
 	baitShields = 1;
 	farmEnergy = false;
@@ -77,7 +81,9 @@ export class SimPokemon {
 		/** IVs to use instead of the league's best spread; the level is then the highest the CP cap allows. */
 		private readonly customIvs?: ReadonlyArray<number>,
 		/** A level picked outright (1 to 50, steps of 0.5), whatever the CP cap says. */
-		private readonly customLevel?: number
+		private readonly customLevel?: number,
+		/** A Mega at Super Max Level. */
+		superMega = false
 	) {
 		this.speciesId = species.speciesId;
 		this.speciesName = species.speciesName;
@@ -88,6 +94,7 @@ export class SimPokemon {
 		this.baseStats = { ...species.baseStats };
 		this.types = [species.types[0], species.types[1]];
 		this.tags = species.tags;
+		this.megaLevel = !this.hasTag('mega') ? 0 : superMega ? 4 : 3;
 		this.formChange = species.formChange;
 		this.levelCap = ctx.levelCap;
 		this.typeEffectiveness = this.computeTypeEffectiveness();
@@ -430,6 +437,13 @@ export class SimPokemon {
 
 		this.applyStatBuffs(this.nativeStatBuffs);
 		this.resetMoves();
+	}
+
+	/** Leaves the field of a battle that goes on: its stat changes are over, and so is the form it took, when that is not for good. */
+	switchOut() {
+		this.statBuffs = [0, 0];
+		if (this.formChange?.resetOnSwitch && this.activeFormId !== this.originalFormId)
+			this.changeForm(this.originalFormId);
 	}
 
 	/**

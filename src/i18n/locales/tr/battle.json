@@ -106,6 +106,13 @@
 		"reset": "Sıfırla",
 		"undo": "Geri al"
 	},
+	"versus": {
+		"wayBetter": "Yapay zekâdan çok daha iyiydin!",
+		"better": "Yapay zekâdan daha iyiydin",
+		"same": "Aşağı yukarı yapay zekâ kadar iyiydin",
+		"worse": "Yapay zekâdan daha kötüydün",
+		"wayWorse": "Yapay zekâdan çok daha kötüydün"
+	},
 	"report": {
 		"close": "Kıl payı",
 		"solid": "Sağlam bir galibiyet",

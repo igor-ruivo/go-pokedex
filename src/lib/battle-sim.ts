@@ -56,7 +56,7 @@ type Pair = [SimPokemon, SimPokemon];
 const enlist = (ctx: SimContext, slot: TeamSlotDescriptor) => {
 	const species = ctx.speciesById(slot.speciesId);
 	if (!species) throw new Error(`Unknown species: ${slot.speciesId}`);
-	return new SimPokemon(species, slot.moveset, ctx, slot.ivs, slot.level);
+	return new SimPokemon(species, slot.moveset, ctx, slot.ivs, slot.level, slot.superMega);
 };
 
 export type TeamSlots = ReadonlyArray<TeamSlotDescriptor>;
@@ -141,6 +141,19 @@ export const ratingsOf = (log: BattleLog): [number, number] => {
 		return winner === null ? 500 : winner === side ? Math.max(501, rating) : Math.min(499, rating);
 	};
 	return [of(0), of(1)];
+};
+
+/** How the player did next to the AI, which fought the same battle in their place. */
+export type Comparison = 'wayBetter' | 'better' | 'same' | 'worse' | 'wayWorse';
+/** So many points of the rating apart, one did better than the other; and so many, a lot better. */
+const APART = 50;
+const FAR_APART = 200;
+/** Compares the player's rating with the AI's. To win where it loses is always better, however close both battles were. */
+export const compareToAI = (mine: number, its: number): Comparison => {
+	const [ahead, turned] = [mine - its, Math.sign(mine - 500) !== Math.sign(its - 500)];
+	if (Math.abs(ahead) < APART && !turned) return 'same';
+	const far = Math.abs(ahead) >= FAR_APART;
+	return ahead > 0 ? (far ? 'wayBetter' : 'better') : far ? 'wayWorse' : 'worse';
 };
 
 /**

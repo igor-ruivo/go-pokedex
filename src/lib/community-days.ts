@@ -1,6 +1,7 @@
 import type { IGamemasterPokemon } from '../DTOs/IGamemasterPokemon';
 import type { IPostEntry } from '../DTOs/INews';
 import { fetchReachablePokemonIncludingSelf, sortByFamilyLine } from '../utils/pokemon-helper';
+import { isOver } from './format';
 
 export type SpecialDayKind = 'community' | 'spotlight';
 
@@ -40,7 +41,7 @@ export const specialDays = (
 	];
 	return days
 		.filter(({ post }) => post.startDate >= from && post.startDate < to)
-		.filter(({ post }) => post.endDate > now)
+		.filter(({ post }) => !isOver(post, now))
 		.sort((a, b) => a.post.startDate - b.post.startDate || a.post.endDate - b.post.endDate);
 };
 

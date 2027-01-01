@@ -26,12 +26,16 @@ import {
 	FormImg,
 	type Lineups,
 	MoveTypeIcon,
+	OutcomeNote,
+	type OwnBattle,
 	plainName,
 	PlayIcon,
 	Score,
 	ShieldIcon,
 	SwitchIcon,
 	TrophyIcon,
+	Versus,
+	WhoseBattle,
 } from './battle-parts';
 import type { Lobby } from './BattleLobby';
 import { type Spot, useScrub } from './use-scrub';
@@ -385,8 +389,8 @@ export const BattleReport = ({
 	onWatch: (from?: number) => void;
 	/** Lets the player fight it. */
 	onPlay: () => void;
-	/** The battle the player fought is there too: whether it is the one told here. */
-	own?: { shown: boolean; onShow: (own: boolean) => void } | undefined;
+	/** The battle the player fought is there too. */
+	own?: OwnBattle | undefined;
 	/** What else there is to know. */
 	children?: ReactNode;
 }) => {
@@ -415,22 +419,6 @@ export const BattleReport = ({
 	const now = hover ?? at ?? story.turns;
 	const { sides } = frameAt(story, now);
 
-	const team = teams[0].length > 1;
-	const left = SIDES.map((side) => story.deeds[side].filter(({ hp }) => hp > 0).length);
-	const summary = team
-		? t('battle:team.left', { n: `${left[0]}–${left[1]}` })
-		: winner === null
-			? ''
-			: t('battle:hpLeft', { hp: story.deeds[winner][0].hp, max: story.deeds[winner][0].maxHp });
-	const margin =
-		story.margin &&
-		// no need to rub it in
-		!(own?.shown && winner === 1) &&
-		{
-			close: t('battle:report.close'),
-			solid: t('battle:report.solid'),
-			clear: t('battle:report.clear'),
-		}[story.margin];
 	const percent = (n: number) => new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(n);
 
 	/** The moment meant by a place on the timeline: that of a Charged Move or switch that is there, if there is one. */
@@ -495,21 +483,7 @@ export const BattleReport = ({
 
 	return (
 		<section className='r-tm-panel r-bt-report'>
-			{own && (
-				<div className='r-seg' role='group' aria-label={t('battle:mode.label')}>
-					{[false, true].map((mine) => (
-						<button
-							key={String(mine)}
-							type='button'
-							data-active={own.shown === mine}
-							aria-pressed={own.shown === mine}
-							onClick={() => own.onShow(mine)}
-						>
-							{mine ? t('battle:duel.yours') : t('battle:duel.simulated')}
-						</button>
-					))}
-				</div>
-			)}
+			{own && <WhoseBattle {...own} />}
 
 			<div className='r-bt-board'>
 				<div className='r-bt-verdict'>
@@ -522,14 +496,16 @@ export const BattleReport = ({
 						{t('teams:score.heading')}
 						<Score rating={scores[1]} />
 					</p>
-					<p>{[margin, summary, turnClock(story.turns)].filter(Boolean).join(' · ')}</p>
+					<OutcomeNote story={story} winner={winner} own={own} />
+					{own && <Versus {...own} />}
 					<div className='r-tm-actions'>
-						<button type='button' className='r-tm-btn' onClick={() => onWatch()}>
+						{/* as on the phone: to play it comes first */}
+						<button type='button' className='r-tm-btn' onClick={onPlay}>
+							{own?.shown ? t('battle:duel.again') : t('battle:duel.play')}
+						</button>
+						<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={() => onWatch()}>
 							<PlayIcon playing={false} />
 							{own?.shown ? t('battle:report.replay') : t('battle:duel.watch')}
-						</button>
-						<button type='button' className='r-tm-btn r-tm-btn--ghost' onClick={onPlay}>
-							{own?.shown ? t('battle:duel.again') : t('battle:duel.play')}
 						</button>
 					</div>
 					{!own && <p className='r-bt-hint'>{t('battle:report.hint')}</p>}

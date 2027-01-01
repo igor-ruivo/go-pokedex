@@ -148,11 +148,16 @@
 	list-style: none;
 }
 .rvmp .r-gbl-move {
+	position: relative;
 	min-width: 0;
 	padding: var(--s3);
 	border: 1px solid var(--border);
 	border-radius: var(--r-sm);
 	background: var(--surface-2);
+	transition: border-color 0.16s ease;
+}
+.rvmp .r-gbl-move:hover {
+	border-color: var(--border-strong);
 }
 .rvmp .r-gbl-move-head {
 	display: flex;
@@ -167,6 +172,25 @@
 }
 .rvmp .r-gbl-move-head > a:hover {
 	text-decoration: underline;
+}
+/* the whole tile of a change opens the move: the link of its name lies over all of it */
+.rvmp .r-gbl-move > .r-gbl-move-head > a::after {
+	content: '';
+	position: absolute;
+	inset: -1px;
+	border-radius: var(--r-sm);
+}
+.rvmp .r-gbl-move > .r-gbl-move-head > a:focus-visible {
+	outline: none;
+}
+.rvmp .r-gbl-move > .r-gbl-move-head > a:focus-visible::after {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+/* …but for a link of the post's own in its text */
+.rvmp .r-gbl-move .r-gbl-text a {
+	position: relative;
+	z-index: 1;
 }
 /* Fast / Charged: a title and a rule above each group of moves */
 .rvmp .r-gbl-kind-group + .r-gbl-kind-group {

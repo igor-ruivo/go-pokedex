@@ -106,6 +106,13 @@
 		"reset": "Restablecer",
 		"undo": "Deshacer"
 	},
+	"versus": {
+		"wayBetter": "¡Lo has hecho muchísimo mejor que la IA!",
+		"better": "Lo has hecho mejor que la IA",
+		"same": "Lo has hecho más o menos igual que la IA",
+		"worse": "Lo has hecho peor que la IA",
+		"wayWorse": "Lo has hecho muchísimo peor que la IA"
+	},
 	"report": {
 		"close": "Por los pelos",
 		"solid": "Una victoria sólida",

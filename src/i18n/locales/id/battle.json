@@ -106,6 +106,13 @@
 		"reset": "Atur ulang",
 		"undo": "Urungkan"
 	},
+	"versus": {
+		"wayBetter": "Kamu jauh lebih baik daripada AI!",
+		"better": "Kamu lebih baik daripada AI",
+		"same": "Kamu kurang lebih sama baiknya dengan AI",
+		"worse": "Kamu lebih buruk daripada AI",
+		"wayWorse": "Kamu jauh lebih buruk daripada AI"
+	},
 	"report": {
 		"close": "Menang tipis",
 		"solid": "Kemenangan solid",

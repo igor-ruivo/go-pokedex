@@ -119,11 +119,12 @@ const dataKey = (league: TeamLeague, data: TeamsData) =>
 	`${league}|${Object.keys(data.rankList).length}|${Object.keys(data.builder?.moves ?? {}).length}`;
 
 const toSlots = (team: ReadonlyArray<TeamSlotDescriptor>): Array<TeamSlot> =>
-	team.map(({ speciesId, moveset, ivs, level }) => ({
+	team.map(({ speciesId, moveset, ivs, level, superMega }) => ({
 		speciesId,
 		moveset: [...moveset],
 		ivs: ivs ? [...ivs] : undefined,
 		level,
+		superMega,
 	}));
 
 /**

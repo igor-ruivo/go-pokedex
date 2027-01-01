@@ -57,7 +57,7 @@ const DayRow = ({ day, now }: { day: SpecialDay; now: number }) => {
 	const narrow = useMediaQuery(NARROW_SCREEN);
 	const wide = useMediaQuery(WIDE_SCREEN);
 	const { kind, post } = day;
-	const phase = eventPhase(post.startDate, post.endDate, now);
+	const phase = eventPhase(post.startDate, now);
 	const when = dayParts(post.startDate, currentLanguage);
 
 	// The species the day is about (the ones that can be caught) that the game master knows, and the ones of them that can be shiny.
@@ -75,9 +75,7 @@ const DayRow = ({ day, now }: { day: SpecialDay; now: number }) => {
 	const status =
 		phase === 'live'
 			? `${t('calendar:events.phase.live')} · ${timeLeft(post.endDate, now)}`
-			: phase === 'soon'
-				? startsIn(post.startDate, now)
-				: t('calendar:events.phase.ended');
+			: startsIn(post.startDate, now);
 	const title = post.title[gl] || post.subtitle[gl] || t('calendar:events.fallbackTitle');
 	const bonuses = (post.bonuses[gl] ?? []).slice(0, 2);
 
@@ -135,7 +133,7 @@ const DayRow = ({ day, now }: { day: SpecialDay; now: number }) => {
 
 /**
  * The Community Days and Spotlight Hours of this month and the next, one row each, under the month they fall in: the date,
- * whether it is on right now (or how long until it, or that it is over) and who it features. A single Pokémon comes with the
+ * whether it is on right now (or how long until it) and who it features. A single Pokémon comes with the
  * line it can evolve along.
  */
 export const CommunityDays = () => {

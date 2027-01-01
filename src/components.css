@@ -1910,7 +1910,7 @@
 .rvmp .r-search-menu button[data-active] {
 	background: var(--surface-2);
 }
-/* the same round plate as the counter and ranking rows (.r-ctr-art): a soft disc with a ring */
+/* a round plate like a Pokémon's in the counter and ranking rows (.r-disc), with a plain ring */
 .rvmp .r-search-sprite {
 	position: relative;
 	flex: none;
@@ -3094,16 +3094,13 @@
 	gap: 3px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites .h-avatar {
-	width: 34px;
-	height: 34px;
+	--disc: 34px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites[data-count='2'] .h-avatar {
-	width: 28px;
-	height: 28px;
+	--disc: 28px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites[data-count='3'] .h-avatar {
-	width: 24px;
-	height: 24px;
+	--disc: 24px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites[data-count='4'] {
 	display: grid;
@@ -3111,8 +3108,7 @@
 	gap: 2px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites[data-count='4'] .h-avatar {
-	width: 22px;
-	height: 22px;
+	--disc: 22px;
 }
 .rvmp .r-event-head .r-event-spotlight-sprites .h-avatar-shiny {
 	top: -5px;
@@ -3269,7 +3265,7 @@
 	object-fit: contain;
 	padding: 6px;
 	background: color-mix(in srgb, var(--tc, var(--surface-3)) 22%, var(--surface-2));
-	/* same contour ring as the leaderboard/counters sprites (.r-board-sprite, .r-ctr-art) */
+	/* same contour ring as the leaderboard sprites (.r-board-sprite) */
 	box-shadow:
 		inset 0 1px 0 var(--hi-1),
 		inset 0 0 0 1px var(--border),
@@ -3792,7 +3788,7 @@
 .rvmp .r-pc-art > img[src*='pogo_assets'],
 .rvmp .r-mini > img:not(.r-shadow-mark):not(.r-buddy-mark)[src*='pogo_assets'],
 .rvmp .r-board-sprite > img:not(.r-shadow-mark)[src*='pogo_assets'],
-.rvmp .r-ctr-art > img:not(.r-shadow-mark)[src*='pogo_assets'],
+.rvmp .r-disc > .r-disc-art[src*='pogo_assets'],
 .rvmp .r-reach-chip .r-reach-art img[src*='pogo_assets'],
 .rvmp .r-md-wl-sprite > img[src*='pogo_assets'],
 .rvmp .r-search-sprite > img[src*='pogo_assets'],
@@ -3803,7 +3799,7 @@
 /* `.r-pc`/`.r-mini`/`.r-reach-chip` clip by design (rounded tile corners) —
    let this one sprite's zoom spill past that clip instead of getting cut
    off, same as the user explicitly asked for on the hero. `.r-board-sprite`/
-   `.r-ctr-art` don't clip in the first place, so they need no such override. */
+   `.r-disc` don't clip in the first place, so they need no such override. */
 .rvmp .r-pc:has(> .r-pc-art > img[src*='pogo_assets']),
 .rvmp .r-mini:has(> img[src*='pogo_assets']),
 .rvmp .r-reach-chip:has(.r-reach-art img[src*='pogo_assets']) {
@@ -5902,9 +5898,6 @@
 	border-radius: var(--r-md);
 	background: var(--surface);
 	border: 1px solid var(--border);
-	/* left accent bar in the counter's own primary-type colour — same idea as the
-	   leaderboard rows' league-coloured bar, but always on and per-type */
-	box-shadow: inset 3px 0 0 var(--tc, var(--border));
 	overflow: clip;
 	transition:
 		background 0.16s ease,
@@ -5915,7 +5908,7 @@
 	height: 72px;
 	box-sizing: border-box;
 }
-.rvmp .r-rank-row > .r-ctr-art {
+.rvmp .r-rank-row > .r-disc {
 	grid-column: 2;
 }
 .rvmp .r-rank-row > .r-ctr-mid {
@@ -6008,37 +6001,52 @@
 .rvmp .r-rank-row-delta[data-dir='down'] {
 	color: var(--neg);
 }
-.rvmp .r-ctr-art {
+/* the round picture of a Pokémon (PokemonDisc), as big as its place says (--disc): a flat disc with a double outline in the colours of its
+   types, half and half. The outer ring is the colour itself and the inner one a softer band of it, with nothing in between: a gap in the
+   colour of the card, or a ring thinner than 2px, looks pale and broken on a screen with plain pixels. */
+.rvmp .r-disc {
 	position: relative;
 	display: grid;
 	place-items: center;
-	width: 48px;
-	height: 48px;
 	flex: none;
+	width: var(--disc, 48px);
+	height: var(--disc, 48px);
 	border-radius: 50%;
-	background: radial-gradient(circle at 50% 30%, var(--surface-3), var(--surface-2) 74%);
-	box-shadow:
-		inset 0 1px 0 var(--hi-1),
-		inset 0 0 0 1px var(--border),
-		0 0 0 1.5px var(--surface),
-		0 0 0 3px color-mix(in srgb, var(--border-strong) 75%, transparent);
-	transition: box-shadow 0.14s ease;
 }
-.rvmp .r-ctr-row:hover .r-ctr-art {
-	box-shadow:
-		inset 0 1px 0 var(--hi-2),
-		inset 0 0 0 1px color-mix(in srgb, var(--tc, var(--lg-raid)) 60%, transparent),
-		0 0 0 1.5px var(--surface),
-		0 0 0 3.5px color-mix(in srgb, var(--tc, var(--lg-raid)) 75%, transparent);
+/* the disc and its rings, which reach 3px past it */
+.rvmp .r-disc::before {
+	--soft: 35%;
+	content: '';
+	position: absolute;
+	inset: -3px;
+	box-sizing: border-box;
+	padding: 2px;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	background:
+		linear-gradient(var(--surface-2), var(--surface-2)) content-box,
+		conic-gradient(
+				from 45deg,
+				color-mix(in srgb, var(--tc2) var(--soft), var(--surface-2)) 0 180deg,
+				color-mix(in srgb, var(--tc) var(--soft), var(--surface-2)) 0
+			)
+			padding-box,
+		conic-gradient(from 45deg, var(--tc2) 0 180deg, var(--tc) 0) border-box;
+	pointer-events: none;
 }
-.rvmp .r-ctr-art > img:not(.r-shadow-mark):not(.r-avatar-max) {
-	width: 40px;
-	height: 40px;
+.rvmp :is(.r-ctr-row, .r-tm-board-card):hover .r-disc::before {
+	--soft: 70%;
+}
+.rvmp .r-disc > .r-disc-art {
+	/* over the disc */
+	position: relative;
+	width: 86%;
+	height: 86%;
 	object-fit: contain;
 	filter: drop-shadow(0 2px 3px rgb(var(--shadow-rgb) / calc(0.45 * var(--shadow-k))));
 }
 /* shadow adorner — same placement as the leaderboard's .r-board-sprite */
-.rvmp .r-ctr-art > .r-shadow-mark {
+.rvmp .r-disc > .r-shadow-mark {
 	position: absolute;
 	right: 0;
 	bottom: 0;
@@ -7224,7 +7232,7 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 }
 
 /* the Dynamax cloud over a round chip (PokeAvatar), spilling a little past its edge; under the sparkle and the Shadow mark */
-.rvmp .r-ctr-art > .r-avatar-max {
+.rvmp .r-disc > .r-avatar-max {
 	position: absolute;
 	top: -6%;
 	left: 50%;
@@ -7808,10 +7816,14 @@ html:not([data-theme='light']) .rvmp:not([data-theme='light']) .r-hero-mini-lg i
 	text-wrap: balance;
 }
 /* the picture in a bottom-bar plate follows the bar's own size (not the tabs' 18px) */
-.rvmp .r-bn-icon.r-ico-disc img,
-.rvmp .r-bn-icon.r-ico-disc svg {
+.rvmp .r-bn-icon.r-ico-disc img {
 	width: 1.15em;
 	height: 1.15em;
+}
+/* the battle icon has a margin of its own around its tile: at the size of the others it looked smaller than them */
+.rvmp .r-bn-icon.r-ico-disc svg {
+	width: 1.45em;
+	height: 1.45em;
 }
 
 /* ---- an event's Bonuses and Rewards: the bullet points under a heading are indented from it ---------------------------

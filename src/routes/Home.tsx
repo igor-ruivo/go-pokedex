@@ -21,7 +21,7 @@ import {
 	spotlightToPost,
 } from '../lib/calendar-events';
 import { isCommunityDay } from '../lib/community-days';
-import { dateRange } from '../lib/format';
+import { dateRange, isOver } from '../lib/format';
 import {
 	type ContentKind,
 	eggHeroes,
@@ -309,7 +309,7 @@ const Home = () => {
 	);
 	const spawnIds = new Set(
 		events
-			.filter((e) => e.startDate <= now && e.endDate >= now)
+			.filter((e) => e.startDate <= now && !isOver(e, now))
 			.flatMap((e) => e.wild)
 			.filter((e) => known(e.speciesId))
 			.map((e) => e.speciesId)

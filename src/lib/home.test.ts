@@ -68,8 +68,8 @@ describe('featuredEvents', () => {
 		expect(ids(featuredEvents(list, NOW, gl, 'skipped'))).toEqual(['ok']);
 	});
 
-	it('keeps an event that ends exactly now', () => {
-		expect(ids(featuredEvents([post('edge', 0, NOW)], NOW, gl))).toEqual(['edge']);
+	it('drops an event the moment it ends', () => {
+		expect(ids(featuredEvents([post('edge', 0, NOW), post('last', 0, NOW + 1)], NOW, gl))).toEqual(['last']);
 	});
 
 	it('prefers the one with a picture when two start together', () => {

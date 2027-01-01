@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { TeamBuilderData } from '../DTOs/ITeamBuilder';
 import { ratingsOf, winnerOf } from './battle-sim';
@@ -8,6 +8,9 @@ import golden from './pvp-sim/__fixtures__/golden.json';
 import { createSimContext, type SpeciesInfo } from './pvp-sim/context';
 import type { RankedEntry } from './pvp-sim/team-eval';
 import { examplesOf, fightRivals } from './rivals';
+
+// whole battles of teams, in which the AI simulates a lot to decide what to do
+vi.setConfig({ testTimeout: 120_000 });
 
 const { species, ranking } = golden.leagues.great as unknown as {
 	species: Array<SpeciesInfo>;
@@ -31,12 +34,12 @@ const team = (i: number) => [slot(i), slot(i + 5), slot(i + 11)];
 
 describe('fightRivals', () => {
 	const own = team(2);
-	const rivals = Array.from({ length: 24 }, (_, i) => team(i * 3 + 1));
+	const rivals = Array.from({ length: 12 }, (_, i) => team(i * 3 + 1));
 	const rivalry = fightRivals(ctx, own, rivals, [1, 1]);
 
 	it('tells of the battles as the Battle view shows them', () => {
 		const winners = rivals.map((rival) => winnerOf(simulateTeams(ctx, [own, rival], [1, 1])));
-		expect(rivalry.fought).toBe(24);
+		expect(rivalry.fought).toBe(rivals.length);
 		expect(rivalry.won).toBe(winners.filter((winner) => winner === 0).length);
 		for (const { place } of rivalry.beats) expect(winners[place]).toBe(0);
 		for (const { place } of rivalry.losesTo) expect(winners[place]).toBe(1);

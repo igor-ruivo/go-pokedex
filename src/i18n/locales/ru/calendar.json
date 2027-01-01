@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "Ещё не открыто",
 		"phase": {
 			"season": "Сезон",
-			"live": "Идёт",
-			"ended": "Завершено"
+			"live": "Идёт"
 		},
 		"bonuses": "Бонусы",
 		"rewards": "Награды",

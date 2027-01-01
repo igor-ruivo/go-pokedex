@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "Pas encore ouvert",
 		"phase": {
 			"season": "Saison",
-			"live": "En cours",
-			"ended": "Terminé"
+			"live": "En cours"
 		},
 		"bonuses": "Bonus",
 		"rewards": "Récompenses",

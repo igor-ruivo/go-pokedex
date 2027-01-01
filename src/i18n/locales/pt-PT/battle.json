@@ -106,6 +106,13 @@
 		"reset": "Repor",
 		"undo": "Anular"
 	},
+	"versus": {
+		"wayBetter": "Fizeste muito melhor do que a IA!",
+		"better": "Fizeste melhor do que a IA",
+		"same": "Fizeste mais ou menos o mesmo que a IA",
+		"worse": "Fizeste pior do que a IA",
+		"wayWorse": "Fizeste muito pior do que a IA"
+	},
 	"report": {
 		"close": "Por um triz",
 		"solid": "Uma vitória sólida",

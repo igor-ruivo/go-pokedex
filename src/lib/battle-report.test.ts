@@ -145,7 +145,10 @@ describe('momentsOf', () => {
 					expect(cause).toBeLessThan(i);
 				}
 				const next = moments.slice(i + 1).find((m) => m.side === side && m.entry.category === 'switch');
-				if (next) expect(next.at).toBe(at);
+				if (!next) return;
+				// as in PvPoke, the turn after a Charged Move may come first: whoever is still there can switch in it
+				if (entry.category === 'charged') expect([at, at + 1]).toContain(next.at);
+				else expect(next.at).toBe(at);
 			});
 		}
 	});

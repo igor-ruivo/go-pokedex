@@ -1,7 +1,14 @@
 import { type Shields, type TeamSlots, teamUp, type Winner, winnerOf } from '../battle-sim';
-import type { BattleLog, DuelStep, MoveEntry, SideState, SimBattle } from '../pvp-sim/battle';
+import {
+	type BattleLog,
+	type DuelStep,
+	type MoveEntry,
+	sceneTime,
+	type SideState,
+	type SimBattle,
+} from '../pvp-sim/battle';
+import { TrainingAI } from '../pvp-sim/training-ai';
 import type { SimContext, SimMove } from '../pvp-sim/types';
-import { makeCoach, makeSparring } from './coach';
 import { changesOf } from './forms';
 import {
 	BEAT_MS,
@@ -20,10 +27,10 @@ import {
 } from './script';
 
 /**
- * A battle someone plays: the first side is theirs, the second the simulator's AI. It is the same turn-by-turn battle as a
- * simulated one, run at the pace of the game: the clock lets the engine begin a turn when it begins and end it when it ends, and what
- * happens goes in the same log and script the stage shows any battle from. All of it is on the ticks of the battle, whatever the player
- * does between two of them.
+ * A battle someone plays: the first side is theirs, the second PvPoke's battle AI at its highest level (`training-ai.ts`). It is the same
+ * turn-by-turn battle as a simulated one, run at the pace of the game: the clock lets the engine begin a turn when it begins and end it
+ * when it ends, and what happens goes in the same log and script the stage shows any battle from. All of it is on the ticks of the battle,
+ * whatever the player does between two of them.
  */
 
 /** How long there is to pick the next Pokémon when one faints, as in the game (see script.ts). */
@@ -57,6 +64,8 @@ export class Duel {
 	shielding: boolean | undefined;
 	/** When they last answered what they are asked. */
 	private decidedAt = 0;
+	/** How long they took to pick who comes in, the last time they were asked. */
+	private picked = 0;
 
 	/** Once it is over; `null` is a draw. */
 	winner: Winner | undefined;
@@ -83,14 +92,18 @@ export class Duel {
 		shields: Shields,
 		random: () => number = Math.random
 	) {
-		const { battle, teams } = teamUp(ctx, slots, shields);
+		const { battle } = teamUp(ctx, slots, shields);
 		this.battle = battle;
-		const coach =
-			slots[1].length > 1 ? makeCoach(1, battle, teams, makeSparring(ctx, slots), this.log, random) : undefined;
 		this.steps = battle.duel(
 			{
-				player: { side: 0, act: () => this.act(), call: () => this.call(), swap: () => this.swap() },
-				coaches: [undefined, coach],
+				player: {
+					side: 0,
+					act: () => this.act(),
+					call: () => this.call(),
+					swap: () => this.swap(),
+					picked: () => this.picked,
+				},
+				coaches: [undefined, new TrainingAI(1, battle, random)],
 				random,
 			},
 			this.log
@@ -112,7 +125,7 @@ export class Duel {
 	get reserves() {
 		return this.battle.getReserves(0);
 	}
-	/** How long it is until the player can switch, in milliseconds of turns. */
+	/** How long it is until the player can switch, in milliseconds, once what is going on is over. */
 	get switchWait() {
 		return this.battle.getSwitchWait(0);
 	}
@@ -201,7 +214,9 @@ export class Duel {
 			if (this.ask) {
 				const [answer, at] = this.answer(this.ask);
 				if (answer === undefined || this.ms < at) return;
-				this.held[this.log.entries.length] = at - this.ask.start;
+				const { start, until } = this.ask;
+				this.held[this.log.entries.length] = at - start;
+				this.picked = Math.max(0, (this.wantedNext === undefined ? until : Math.min(this.decidedAt, until)) - start);
 				this.ask = undefined;
 				this.shielding = undefined;
 				this.wantedNext = undefined;
@@ -230,7 +245,8 @@ export class Duel {
 	/** What the player has answered, or what is taken for an answer when their time is up, and the tick it counts from. */
 	private answer({ kind, start, until }: Ask): [answer: number | boolean | undefined, at: number] {
 		const late = this.ms >= until;
-		const from = (ms: number) => Math.min(until, start + onTick(ms - start));
+		// who comes next may have been called before it was asked
+		const from = (ms: number) => Math.min(until, start + onTick(Math.max(0, ms - start)));
 		if (kind === 'replace') {
 			if (this.wantedNext !== undefined) return [this.wantedNext, from(this.decidedAt)];
 			return [late ? this.reserves[0] : undefined, until];
@@ -349,9 +365,16 @@ export class Duel {
 		}
 		// what the player is asked holds up the battle: in the middle of a turn, or after it
 		const { kind } = this.next;
-		const turns = this.battle.getTurns() + (kind === 'shield' ? 1 : 0);
-		const waiting: StageScript['pauses'] =
-			kind === 'shield' || kind === 'replace' ? [[turnStart(turns, script.shift), Infinity]] : [];
+		const { shift, fallen } = script;
+		const turns = this.battle.getTurns();
+		let waiting: StageScript['pauses'] = [];
+		if (kind === 'shield') waiting = [[turnStart(turns + 1, shift), Infinity, sceneTime(false)]];
+		// the wait for the next switch goes on once there is someone to pick, not while the last one falls
+		if (kind === 'replace')
+			waiting = [
+				[turnStart(turns, shift), fallen, 0],
+				[fallen, Infinity, Infinity],
+			];
 		return {
 			...script,
 			pauses: [...script.pauses, ...waiting],
@@ -369,16 +392,14 @@ export class Duel {
 	}
 }
 
-/** A battle with the AI on both sides, move by move. The same teams always fight the same one. */
+/** A battle with PvPoke's battle AI on both sides, move by move. The same teams always fight the same one. */
 export const simulateTeams = (ctx: SimContext, slots: readonly [TeamSlots, TeamSlots], shields: Shields): BattleLog => {
 	let seed = 20260623;
 	const random = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-	const { battle, teams } = teamUp(ctx, slots, shields);
+	const { battle } = teamUp(ctx, slots, shields);
 	const log = newLog();
-	const sparring = makeSparring(ctx, slots);
-	const coachOf = (side: 0 | 1) =>
-		slots[side].length > 1 ? makeCoach(side, battle, teams, sparring, log, random) : undefined;
-	const steps = battle.duel({ coaches: [coachOf(0), coachOf(1)], random }, log);
+	const coaches = [new TrainingAI(0, battle, random), new TrainingAI(1, battle, random)] as const;
+	const steps = battle.duel({ coaches, random }, log);
 	while (!steps.next().done);
 	return log;
 };

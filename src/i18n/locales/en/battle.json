@@ -106,6 +106,13 @@
 		"reset": "Reset",
 		"undo": "Undo"
 	},
+	"versus": {
+		"wayBetter": "You did way better than the AI!",
+		"better": "You did better than the AI",
+		"same": "You did about as well as the AI",
+		"worse": "You did worse than the AI",
+		"wayWorse": "You did way worse than the AI"
+	},
 	"report": {
 		"close": "Down to the wire",
 		"solid": "A solid win",

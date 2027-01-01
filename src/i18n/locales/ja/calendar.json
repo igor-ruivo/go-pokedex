@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "未確認",
 		"phase": {
 			"season": "シーズン",
-			"live": "開催中",
-			"ended": "終了"
+			"live": "開催中"
 		},
 		"bonuses": "ボーナス",
 		"rewards": "報酬",

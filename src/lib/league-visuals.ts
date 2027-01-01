@@ -29,8 +29,8 @@ export const LEAGUE_ICON: Record<string, string> = {
 	'willpower-1500': `${CUPS}willpower_cup_icon.png`,
 	'colormega-1500': `${CUPS}color-mega.png`,
 	'halloweenmega-1500': `${CUPS}halloween-mega.png`,
-	'laic2027-1500': `${CUPS}laic.png`,
-	'laic2027gbl-1500': `${CUPS}laic.png`,
+	'laic-1500': `${CUPS}laic.png`,
+	'laicgbl-1500': `${CUPS}laic.png`,
 	'mountain-1500': `${CUPS}mountainCup_icon.png`,
 	'holiday-1500': `${CUPS}holiday_league_icon.png`,
 };
@@ -47,7 +47,7 @@ export const LEAGUE_ICON: Record<string, string> = {
 // most common pixel color — this is used as chip TEXT (see `.r-lgpick-chips
 // button[data-active='true']`), not just a background wash, so anything low-
 // lightness reads as unreadable-to-invisible against a dark UI. `catch-1500`
-// and `laic2027-1500` are both brightened, same-hue versions of what their
+// and `laic-1500` are both brightened, same-hue versions of what their
 // icon actually extracted to (`#242848`/`#06224e`) rather than the raw
 // extraction — see scripts/extract-league-colors.mjs's own note on this.
 const LEAGUE_COLOR: Record<string, string> = {
@@ -60,11 +60,10 @@ const LEAGUE_COLOR: Record<string, string> = {
 	'willpower-1500': '#fd7b86',
 	'colormega-1500': '#bc9378',
 	'halloweenmega-1500': '#e99767',
-	// PvPoke's yearly Latin America International Championship cup — see the
-	// matching id in dex-server's `dynamicLeagueIds` (update the year there
-	// and here together whenever it rotates).
-	'laic2027-1500': '#3077e8',
-	'laic2027gbl-1500': '#3077e8',
+	// PvPoke's yearly Latin America International Championship cup, whichever
+	// year it is (see `withoutYear`).
+	'laic-1500': '#3077e8',
+	'laicgbl-1500': '#3077e8',
 	'mountain-1500': '#663a1d',
 	'holiday-1500': '#005739',
 };
@@ -103,14 +102,17 @@ const MEGA_TIER_VAR = {
 	master: 'var(--lg-master)',
 } as const;
 
+/** The id a cup that comes back every year goes by above: `laic2027gbl-1500` → `laicgbl-1500`. */
+const withoutYear = (id: string): string => id.replace(/^laic\d{4}/, 'laic');
+
 /** Icon path for a league id, or `undefined` when nothing's been mapped yet. */
-export const leagueIcon = (id: string): string | undefined => LEAGUE_ICON[id];
+export const leagueIcon = (id: string): string | undefined => LEAGUE_ICON[withoutYear(id)];
 
 /** Stable accent color for a league id — curated where we have one, otherwise deterministic. */
 export const leagueColor = (id: string): string => {
 	const megaCpCap = megaCpCapFromId(id);
 	if (megaCpCap != null) return MEGA_TIER_VAR[tierForCpCap(megaCpCap)];
-	return LEAGUE_COLOR[id] ?? FALLBACK_PALETTE[hash(id) % FALLBACK_PALETTE.length];
+	return LEAGUE_COLOR[withoutYear(id)] ?? FALLBACK_PALETTE[hash(id) % FALLBACK_PALETTE.length];
 };
 
 const TIER_LONG = {
@@ -196,11 +198,12 @@ export const leagueTitle = (league: ILeagueDefinition, gl: GameLanguage): { shor
 
 	// PvPoke's yearly Latin America International Championship cup has no
 	// real in-game name at all (it's a community/tournament-org title, not
-	// data-mined) and no reason to vary by UI/game language — always the
-	// current calendar year, regardless of which year happens to be baked
-	// into the league id itself (`laic2027`, `laic2028`, …).
-	if (formatOf(league.id).startsWith('laic')) {
-		const title = `${new Date().getFullYear() + 1} GO LAIC`;
+	// data-mined) and no reason to vary by UI/game language. Its year is the
+	// one in the league id itself (`laic2027`, `laic2028gbl`, …), and not
+	// the one it is now: a cup is held the year before the one it is named after.
+	const laic = /^laic(\d{4})?/.exec(formatOf(league.id));
+	if (laic) {
+		const title = laic[1] ? `${laic[1]} GO LAIC` : 'GO LAIC';
 		return { short: title, full: title };
 	}
 

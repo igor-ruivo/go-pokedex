@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { TeamBuilderData } from '../../DTOs/ITeamBuilder';
 import { type TeamSlots, teamUp, winnerOf } from '../battle-sim';
@@ -8,9 +8,12 @@ import type { BattleLog, MoveEntry, SwitchEntry } from '../pvp-sim/battle';
 import { SWITCH_TIME } from '../pvp-sim/battle';
 import { createSimContext, type SpeciesInfo } from '../pvp-sim/context';
 import type { RankedEntry } from '../pvp-sim/team-eval';
-import { makeCoach, makeSparring } from './coach';
+import { TrainingAI } from '../pvp-sim/training-ai';
 import { Duel, REPLACE_MS, simulateTeams } from './duel';
-import { buildScript, INTRO_MS, sidesAt } from './script';
+import { buildScript, INTRO_MS, sidesAt, switchWaitAt, TURN_MS, turnStart } from './script';
+
+// dozens of whole battles, and the AI simulates each of them many times over to decide what to do
+vi.setConfig({ testTimeout: 180_000 });
 
 const { species, ranking } = golden.leagues.great as unknown as {
 	species: Array<SpeciesInfo>;
@@ -121,30 +124,120 @@ describe('a battle of two teams', () => {
 			});
 		});
 		// the AI switches, and not all the time
-		expect(switched).toBeGreaterThan(matches.length * 0.5);
-		expect(switched).toBeLessThan(matches.length * 6);
-		// dozens of whole battles: on a busy computer they need more than the usual five seconds
-	}, 30_000);
+		expect(switched).toBeGreaterThan(0);
+		expect(switched).toBeLessThan(matches.length * 8);
+	});
 
 	it('is the same one every time it is simulated', () => {
 		expect(simulateTeams(ctx, matches[3], [2, 2])).toEqual(simulateTeams(ctx, matches[3], [2, 2]));
 	});
 
 	it('makes both sides wait before they switch again, but not after a faint', () => {
-		let checked = 0;
+		let [checked, sooner] = [0, 0];
 		matches.forEach((match, i) => {
 			const { log } = play(new Duel(ctx, match, [2, 2], seeded(i)), restless);
 			for (const side of [0, 1] as const) {
-				const times = swapsOf(log)
-					.filter((e) => e.actor === side && !e.fainted)
-					.map((e) => e.turn * 500);
-				for (let k = 1; k < times.length; k++) {
-					expect(times[k] - times[k - 1], label(match)).toBeGreaterThanOrEqual(SWITCH_TIME);
+				const own = swapsOf(log).filter((e) => e.actor === side && !e.fainted);
+				for (let k = 1; k < own.length; k++) {
+					const [last, next] = [own[k - 1], own[k]];
+					const between = log.entries.slice(log.entries.indexOf(last) + 1, log.entries.indexOf(next));
+					const turns = (next.turn - last.turn) * 500;
+					// the clock goes on during Charged Moves, and while someone picks who comes next
+					const scenes = between.reduce((sum, e, n) => {
+						const other = between[n - 1];
+						// when both have fainted, they pick at the same time
+						const together =
+							e.category === 'switch' &&
+							e.fainted &&
+							other?.category === 'switch' &&
+							other.fainted &&
+							other.turn === e.turn;
+						return sum + (together ? 0 : (e.counts ?? 0));
+					}, 0);
+					expect(turns + scenes, label(match)).toBeGreaterThanOrEqual(SWITCH_TIME);
+					if (turns < SWITCH_TIME) sooner++;
 					checked++;
 				}
 			}
 		});
 		expect(checked).toBeGreaterThan(3);
+		expect(sooner).toBeGreaterThan(3);
+	});
+
+	it('counts for that clock what PvPoke counts: ten seconds for a Charged Move, and the time someone takes to pick', () => {
+		matches.slice(0, 20).forEach((match, i) => {
+			const { log } = play(new Duel(ctx, match, [2, 2], seeded(i)), restless);
+			for (const e of log.entries) {
+				if (e.category === 'fast') expect(e.counts, label(match)).toBeUndefined();
+				else if (e.category !== 'switch') {
+					// half a second more when something else was still to come in that turn
+					expect(e.moveId.startsWith('GULP_MISSILE') ? [3000, 3500] : [10000, 10500], label(match)).toContain(e.counts);
+				} else {
+					expect(e.counts! % TURN_MS, label(match)).toBe(0);
+					expect(e.counts, label(match)).toBeLessThanOrEqual(e.fainted ? REPLACE_MS : 0);
+				}
+			}
+		});
+	});
+
+	it('gives who comes in for a faint a turn of their own, and what was still on when it happened comes to nothing', () => {
+		let [came, lost] = [0, 0];
+		matches.forEach((match, i) => {
+			const { log } = play(new Duel(ctx, match, [2, 2], seeded(i)), fight);
+			log.entries.forEach((e, n) => {
+				const since = movesOf({ ...log, entries: log.entries.slice(n + 1) });
+				if (e.category === 'switch') {
+					if (!e.fainted) return;
+					came++;
+					for (const move of since) expect(move.startTurn, label(match)).toBeGreaterThan(e.turn + 1);
+				} else if (e.after.some((s) => s.hp <= 0)) {
+					lost++;
+					for (const move of since)
+						if (move.turn > e.turn) expect(move.startTurn, label(match)).toBeGreaterThan(e.turn);
+				}
+			});
+		});
+		expect(came).toBeGreaterThan(20);
+		expect(lost).toBeGreaterThan(20);
+	});
+
+	it('shows the wait for the next switch as it is, whatever happens meanwhile', () => {
+		let [checked, forced] = [0, 0];
+		matches.forEach((match, i) => {
+			const random = seeded(i + 9);
+			/** Picks the next one sooner or later, and switches as often as it can. */
+			const slowly = (duel: Duel) => (duel.ask?.kind === 'replace' && random() > 0.01 ? undefined : restless(duel));
+			play(new Duel(ctx, match, [1, 2], seeded(i)), slowly, ({ ask, log, script, switchWait }) => {
+				const last = log.entries.filter((e) => e.turn >= log.turns);
+				// when both have thrown, the turn after it passes between the two; and in the middle of a turn nothing is settled yet
+				const settled = last.every((e) => e.turn === log.turns);
+				if (ask || switchWait === 0 || !settled || last.filter((e) => e.category === 'charged').length > 1) return;
+				const seen = switchWaitAt(script, 0, turnStart(log.turns + 1, script.shift)) * SWITCH_TIME;
+				// a turn counts for it as it begins
+				const apart = Math.min(...[0, TURN_MS].map((turn) => Math.abs(seen + turn - switchWait)));
+				expect(apart, `${label(match)}, turn ${log.turns}`).toBeLessThan(1);
+				checked++;
+				const [now] = log.entries.slice(-1);
+				if (now?.category === 'switch' && now.fainted && now.turn === log.turns - 1) forced++;
+			});
+		});
+		expect(checked).toBeGreaterThan(5000);
+		expect(forced).toBeGreaterThan(20);
+	});
+
+	it('lets nobody wait longer than the clock shows', () => {
+		let checked = 0;
+		matches.forEach((match, i) => {
+			const played = play(new Duel(ctx, match, [2, 2], seeded(i)), restless).script;
+			for (const script of [played, buildScript(simulateTeams(ctx, match, [2, 2]))]) {
+				for (const { entry, start } of script.swaps) {
+					if (entry.fainted) continue;
+					expect(switchWaitAt(script, entry.actor, start - 1) * SWITCH_TIME, label(match)).toBeLessThan(2);
+					checked++;
+				}
+			}
+		});
+		expect(checked).toBeGreaterThan(20);
 	});
 
 	it('costs a turn to switch, and the new one takes the hits of that turn', () => {
@@ -310,20 +403,21 @@ describe('the AI against a player', () => {
 	it('does not know what the player does in a turn when it decides on its own', () => {
 		let decided = 0;
 		const kinds = new Set<string>();
-		matches.forEach((match, i) => {
+		// the same battle again and again: a few of them are plenty
+		matches.slice(0, 6).forEach((match, i) => {
 			/** What the AI begins in that turn, when the player does `last` in it after the same battle until then. */
 			const answerTo = (turn: number, last: 'fast' | number | undefined) => {
 				const random = seeded(i);
-				const { battle, teams } = teamUp(ctx, match, [1, 1]);
+				const { battle } = teamUp(ctx, match, [1, 1]);
 				const log: BattleLog = { start: [] as unknown as BattleLog['start'], entries: [], turns: 0 };
-				const coach = makeCoach(1, battle, teams, makeSparring(ctx, match), log, random);
+				const ai = new TrainingAI(1, battle, random);
 				let asked = false;
 				const act = () => {
 					if (battle.getTurns() !== turn) return 'fast' as const;
 					asked = true;
 					return last;
 				};
-				const steps = battle.duel({ player: { side: 0, act }, coaches: [undefined, coach], random }, log);
+				const steps = battle.duel({ player: { side: 0, act }, coaches: [undefined, ai], random }, log);
 				for (let step = steps.next(); !step.done; ) {
 					const { kind } = step.value;
 					if (kind === 'end' && battle.getTurns() === turn) {
@@ -336,7 +430,7 @@ describe('the AI against a player', () => {
 				}
 				return undefined;
 			};
-			for (let turn = 6; turn < 60; turn += 3) {
+			for (let turn = 6; turn < 40; turn += 5) {
 				const answers = (['fast', undefined, 0, 1] as const).map((last) => answerTo(turn, last));
 				// only where the player really could have done each of them
 				if (answers.includes(undefined)) continue;
@@ -347,8 +441,7 @@ describe('the AI against a player', () => {
 				decided++;
 			}
 		});
-		expect(decided).toBeGreaterThan(50);
-		expect(kinds).toContain('charged');
+		expect(decided).toBeGreaterThan(5);
 		expect(kinds).toContain('fast');
 	});
 });

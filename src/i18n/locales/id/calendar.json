@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "Belum dibuka",
 		"phase": {
 			"season": "Musim",
-			"live": "Berlangsung",
-			"ended": "Berakhir"
+			"live": "Berlangsung"
 		},
 		"bonuses": "Bonus",
 		"rewards": "Hadiah",

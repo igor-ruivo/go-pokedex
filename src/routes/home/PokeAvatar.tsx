@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 
-import { ShadowMark } from '../../components/ShadowMark';
+import { PokemonDisc } from '../../components/PokemonDisc';
 import { SparkleIcon } from '../../components/SparkleIcon';
-import { SpriteImg } from '../../components/Sprite';
 import { useLanguage } from '../../contexts/language-context';
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import { cleanName } from '../../lib/format';
@@ -11,7 +10,7 @@ import { usePokemon } from '../../queries/pokemon';
 import gameTranslator, { GameTranslatorKeys } from '../../utils/GameTranslator';
 
 /**
- * The round sprite of the Home page (the counter rows' plate). A Shadow Pokémon always carries the Shadow mark — also when
+ * The round sprite of the Home page (see `PokemonDisc`). A Shadow Pokémon always carries the Shadow mark — also when
  * the list only gives its base species but every one of them is a Shadow (a Team GO Rocket line-up: `shadow`) — and a
  * shiny-able one the sparkle. A Max Battle Pokémon (`maxForm`) wears the Dynamax cloud over its picture, or for a Gigantamax
  * one is drawn with its own artwork (as the calendar's tiles do).
@@ -39,11 +38,14 @@ export const PokeAvatar = ({
 		[pokemon, maxForm, gamemasterPokemon, gl]
 	);
 	return (
-		<span className={`r-ctr-art h-avatar${className ? ` ${className}` : ''}`} title={cleanName(shown.speciesName)}>
-			<SpriteImg pokemon={shown} loading='lazy' />
+		<PokemonDisc
+			pokemon={shown}
+			shadow={shadow === true || pokemon.isShadow}
+			className={`h-avatar${className ? ` ${className}` : ''}`}
+			title={cleanName(shown.speciesName)}
+		>
 			{maxForm === 'dynamax' && <img className='r-avatar-max' src='/images/max/dynamax.png' alt='' loading='lazy' />}
-			{(shadow === true || pokemon.isShadow) && <ShadowMark />}
 			{shiny && <SparkleIcon className='h-avatar-shiny' />}
-		</span>
+		</PokemonDisc>
 	);
 };

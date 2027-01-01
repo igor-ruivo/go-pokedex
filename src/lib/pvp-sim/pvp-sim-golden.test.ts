@@ -106,9 +106,11 @@ describe('PvP damage constants', () => {
 	it('match PvPoke’s DamageMultiplier exactly', () => {
 		expect(DamageMultiplier).toEqual({
 			BONUS: 1.2999999523162841796875,
+			SUPER_EFFECTIVE: 1.60000002384185791015625,
 			STAB: 1.2000000476837158203125,
 			SHADOW_ATK: 1.2,
 			SHADOW_DEF: 0.83333331,
+			MEGA_BONUS: [1, 1.10000002384185791015625, 1.2000000476837158203125, 1.2999999523162841796875],
 		});
 	});
 });

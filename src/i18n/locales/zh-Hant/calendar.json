@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "尚未開啟",
 		"phase": {
 			"season": "季節",
-			"live": "進行中",
-			"ended": "已結束"
+			"live": "進行中"
 		},
 		"bonuses": "加成",
 		"rewards": "獎勵",

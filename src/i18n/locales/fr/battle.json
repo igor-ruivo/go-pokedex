@@ -106,6 +106,13 @@
 		"reset": "Réinitialiser",
 		"undo": "Annuler"
 	},
+	"versus": {
+		"wayBetter": "Tu as fait bien mieux que l’IA !",
+		"better": "Tu as fait mieux que l’IA",
+		"same": "Tu as fait à peu près aussi bien que l’IA",
+		"worse": "Tu as fait moins bien que l’IA",
+		"wayWorse": "Tu as fait bien moins bien que l’IA"
+	},
 	"report": {
 		"close": "De justesse",
 		"solid": "Une victoire solide",

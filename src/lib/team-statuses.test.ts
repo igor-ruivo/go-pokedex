@@ -259,7 +259,9 @@ describe('team links and statuses', () => {
 		const flagged: TeamSlotDescriptor = { ...plain, buddy: true, superMega: true };
 		expect(slotKey(flagged)).toBe(`${slotKey(plain)}@B@S`);
 		expect(slotIdentityKey(flagged)).toBe(slotIdentityKey(plain));
-		expect(evaluationKey([flagged])).toBe(evaluationKey([plain]));
+		expect(evaluationKey([{ ...plain, buddy: true }])).toBe(evaluationKey([plain]));
+		// Super Max makes the “+” move stronger, so its battles are others
+		expect(evaluationKey([flagged])).not.toBe(evaluationKey([plain]));
 	});
 
 	it('refuses levels outside 1–53 and in odd steps', () => {

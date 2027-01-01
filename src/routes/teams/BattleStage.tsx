@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
-import { turnClock, type Winner } from '../../lib/battle-sim';
+import { compareToAI, ratingsOf, turnClock, type Winner } from '../../lib/battle-sim';
 import type { Ask, Duel } from '../../lib/battle-stage/duel';
 import { firstForm, formsOf, preyOf, PREYS } from '../../lib/battle-stage/forms';
 import { LAYOUT, matesOf, moveX, nextBox } from '../../lib/battle-stage/hud';
@@ -36,7 +36,7 @@ import {
 	parksFor,
 	typeIcon,
 } from './battle-art';
-import { BattleWait, type Fighter, type Lineups, Outcome, plainName, PlayIcon } from './battle-parts';
+import { BattleWait, type Fighter, type Lineups, Outcome, type OwnBattle, plainName, PlayIcon } from './battle-parts';
 import { BattleLobby, type Lobby } from './BattleLobby';
 import { BattleReport, HiddenReport } from './BattleReport';
 import { PhoneFrame } from './PhoneFrame';
@@ -374,7 +374,7 @@ const DuelReview = ({ played, simulated, teams }: { played: Played; simulated: S
 export const BattleStage = ({
 	battle,
 	secret = false,
-	unannounced = false,
+	hushed = false,
 	pending = false,
 	newDuel,
 	onPlayed,
@@ -394,10 +394,10 @@ export const BattleStage = ({
 	/** The player doesn't know who they are up against: there is no simulation to watch before they have fought them. */
 	secret?: boolean;
 	/**
-	 * The opponent is a hidden one: the battles the player fights don't tell which Charged Move is coming, and how the simulation ends is
-	 * not written over the phone. Unlike `secret` it stays so in a rematch, when they have met the opponent.
+	 * The opponent is a hidden one: how the simulation ends is not written over the phone, unless the player goes to see it after their own
+	 * battle. Unlike `secret` it stays so in a rematch, when they have met the opponent.
 	 */
-	unannounced?: boolean;
+	hushed?: boolean;
 	/** It is still being simulated: `battle` is only how it starts. The player can fight it already. */
 	pending?: boolean;
 	/** The same battle, for the player to fight as the first side. */
@@ -467,7 +467,6 @@ export const BattleStage = ({
 		setAuto(on);
 		writePersistentValue(ConfigKeys.AutoAttack, String(on));
 	};
-	const autoSwitch = <AutoSwitch on={auto} onChange={changeAuto} />;
 	/** Where the battle on the phone is, in turns: the report follows it. */
 	const [turn, setTurn] = useState(0);
 	/** The moment that is marked, on the report's timeline or on the one under the phone. */
@@ -540,7 +539,6 @@ export const BattleStage = ({
 		moveName,
 		texts,
 		shown,
-		unannounced,
 		duel,
 		duelResult,
 		/** The same, the way the game says it. */
@@ -566,7 +564,7 @@ export const BattleStage = ({
 	};
 	const draw = useCallback(() => {
 		const view = viewRef.current;
-		const { shown, unannounced, duel, duelShout } = nowRef.current;
+		const { shown, duel, duelShout } = nowRef.current;
 		const { log, script } = duel ?? shown;
 		const ms = duel?.ms ?? msRef.current;
 		if (view && visibleRef.current) {
@@ -577,7 +575,8 @@ export const BattleStage = ({
 				const { ask, shielding, called, pressed } = duel;
 				stage.player = { ask, shielding, called, pressed };
 			} else stage.player = undefined;
-			stage.unannounced = unannounced && (duel !== undefined || shown.played);
+			// whoever they are up against: only a simulation names the move before it is thrown
+			stage.unannounced = duel !== undefined || shown.played;
 			stage.winner = duel ? (duel.winner ?? null) : shown.winner;
 
 			stage.cheer = !(duel !== undefined || shown.played) || stage.winner === 0;
@@ -916,6 +915,22 @@ export const BattleStage = ({
 		sizes.observe(reportSlot);
 		return () => sizes.disconnect();
 	}, [reportSlot]);
+	const versus = useMemo(
+		() =>
+			played && !secret && !pending ? compareToAI(ratingsOf(played.log)[0], ratingsOf(simulated.log)[0]) : undefined,
+		[played, simulated, secret, pending]
+	);
+	const ownBattle: OwnBattle | undefined = played && {
+		shown: own,
+		onShow: (mine) => {
+			if (mine === own) return;
+			// a battle that is being played goes on
+			if (!duel) stop();
+			setLook(undefined);
+			setOwn(mine);
+		},
+		versus,
+	};
 	const report = secret ? (
 		onReveal && <HiddenReport sides={lobby.sides} onReveal={onReveal} onPlay={fight} />
 	) : pending ? (
@@ -937,18 +952,7 @@ export const BattleStage = ({
 			}}
 			onWatch={(from) => start({ own, from })}
 			onPlay={fight}
-			own={
-				played && {
-					shown: own,
-					onShow: (mine) => {
-						if (mine === own) return;
-						// a battle that is being played goes on
-						if (!duel) stop();
-						setLook(undefined);
-						setOwn(mine);
-					},
-				}
-			}
+			own={ownBattle}
 		>
 			{own && played ? <DuelReview teams={teams} played={played} simulated={simulated} /> : facts}
 		</BattleReport>
@@ -967,7 +971,15 @@ export const BattleStage = ({
 		<>
 			<div ref={stageRef} className='r-bt-stage'>
 				<div>
-					{!unannounced && <Outcome {...battle} pending={pending} />}
+					{(!hushed || (played && (own || !duel))) && (
+						<Outcome
+							log={shown.log}
+							winner={shown.winner}
+							result={shown.result}
+							own={ownBattle}
+							pending={!shown.played && (secret || pending)}
+						/>
+					)}
 					<PhoneFrame lobby={inLobby} live={live} frameRef={frameRef}>
 						<canvas
 							ref={canvasRef}
@@ -976,7 +988,7 @@ export const BattleStage = ({
 							aria-hidden={inLobby || undefined}
 						/>
 						{inLobby ? (
-							<BattleLobby {...lobby} options={autoSwitch} onFight={fight} onWatch={simulate} pending={pending} />
+							<BattleLobby {...lobby} onFight={fight} onWatch={simulate} pending={pending} />
 						) : duel && playing ? (
 							<DuelPad duel={duel} ask={ask} team={teams[0]} height={tall} onPause={pause} />
 						) : resting || duel ? (
@@ -1002,14 +1014,14 @@ export const BattleStage = ({
 												{t('battle:team.newRival')}
 											</button>
 										)}
-										{simulate && (
-											<button type='button' onClick={simulate}>
-												{t('battle:duel.watch')}
-											</button>
-										)}
 										{!own && (
 											<button type='button' onClick={fight}>
 												{t('battle:duel.play')}
+											</button>
+										)}
+										{simulate && (
+											<button type='button' onClick={simulate}>
+												{t('battle:duel.watch')}
 											</button>
 										)}
 									</>
@@ -1019,7 +1031,7 @@ export const BattleStage = ({
 							<button type='button' className='r-bt-pad' tabIndex={-1} aria-hidden='true' onClick={toggle} />
 						)}
 						{/* in sight for as long as the player's battle is, whatever is going on in it */}
-						{!inLobby && (duel ?? (own || undefined)) && autoSwitch}
+						{!inLobby && (!!duel || own) && <AutoSwitch on={auto} onChange={changeAuto} />}
 					</PhoneFrame>
 
 					{/* the phone shows everything else there is to do */}

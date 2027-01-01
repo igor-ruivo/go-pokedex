@@ -6,9 +6,8 @@ import type { IGamemasterPokemon } from '../DTOs/IGamemasterPokemon';
 import { cleanName, ordinal } from '../lib/format';
 import { R } from '../lib/nav';
 import { typeVar } from '../lib/types';
+import { PokemonDisc } from './PokemonDisc';
 import { RankMedal } from './RankMedal';
-import { ShadowMark } from './ShadowMark';
-import { SpriteImg } from './Sprite';
 
 /** One figure shown in the middle of a row on a wide screen: its name, its text, and how full its bar is (0 to 1). */
 export interface RowStat {
@@ -88,10 +87,7 @@ export const CounterRankRow = ({
 					</i>
 				)}
 			</span>
-			<span className='r-ctr-art'>
-				{pokemon.isShadow && <ShadowMark />}
-				<SpriteImg pokemon={pokemon} loading='lazy' />
-			</span>
+			<PokemonDisc pokemon={pokemon} />
 			<div className='r-ctr-mid'>
 				<span className='r-ctr-name'>{cleanName(pokemon.speciesName)}</span>
 				{moves.length > 0 &&

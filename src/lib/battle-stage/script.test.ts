@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BattleLog, MoveEntry, SideState, SwitchEntry } from '../pvp-sim/battle';
+import { type BattleLog, type MoveEntry, type SideState, SWITCH_TIME, type SwitchEntry } from '../pvp-sim/battle';
 import {
 	ATTACK,
 	buildScript,
@@ -273,16 +273,19 @@ describe('a battle of teams', () => {
 				startTurn: 3,
 				turn: 3,
 				category: 'charged',
+				counts: 10000,
 				after: [mine({ ...second, hp: 70, team: [90, 70] }), mine({ hp: 0, team: [0, 80] })],
 			}),
+			// it is picked after the quiet turn, in half a second, and comes in in the turn after that
 			change({
 				actor: 1,
-				turn: 3,
+				turn: 4,
 				fainted: true,
+				counts: 500,
 				after: [mine({ ...second, hp: 70, team: [90, 70] }), mine({ ...second, team: [0, 80] })],
 			}),
 		],
-		turns: 5,
+		turns: 6,
 	};
 	const show = buildScript(teams);
 	const [quick, forced] = show.swaps;
@@ -300,9 +303,10 @@ describe('a battle of teams', () => {
 		const fall = show.faints[0].at;
 		expect(forced.start).toBeGreaterThanOrEqual(fall + FAINT_MS);
 		expect(forced.end).toBe(forced.start + COME_OUT_MS);
-		expect(turnAt(show, teams, forced.start)).toBe(3);
-		expect(turnAt(show, teams, forced.end - TURN_MS)).toBe(3);
-		expect(turnAt(show, teams, forced.end)).toBe(4);
+		expect(turnAt(show, teams, forced.start)).toBe(4);
+		// the turn it comes in passes as it comes out
+		expect(turnAt(show, teams, forced.end - TURN_MS)).toBe(4);
+		expect(turnAt(show, teams, forced.end)).toBe(5);
 		expect(fallAt(show, 1, forced.start - 1)).toBe(fall);
 		expect(fallAt(show, 1, forced.start)).toBeUndefined();
 	});
@@ -313,14 +317,31 @@ describe('a battle of teams', () => {
 		expect(slow.duration - show.duration).toBe(slow.swaps[1].start - forced.start);
 	});
 
-	it('counts the wait for the next switch in turns: it stands still for a Charged Move, and a faint has none', () => {
+	it('counts for the next switch what the battle counts: not what is only there to be seen', () => {
 		expect(switchWaitAt(show, 0, quick.start - 1)).toBe(0);
 		expect(switchWaitAt(show, 0, quick.start)).toBe(1);
 		const thrown = show.hits.find((h) => h.entry.category === 'charged')!;
-		const wait = switchWaitAt(show, 0, thrown.start);
-		expect(wait).toBeCloseTo(1 - (thrown.start - quick.start) / 45000, 6);
-		expect(switchWaitAt(show, 0, (thrown.start + thrown.end) / 2)).toBeCloseTo(wait, 6);
-		expect(switchWaitAt(show, 0, thrown.end)).toBeCloseTo(wait, 6);
+		const left = (ms: number) => switchWaitAt(show, 0, ms) * SWITCH_TIME;
+		expect(left(thrown.start)).toBeCloseTo(45000 - 2 * TURN_MS, 6);
+		// what is seen of a Charged Move takes less time than in the game, but costs as much of the wait
+		const [[from, to]] = show.pauses;
+		expect(to - from).toBeLessThan(10000);
+		expect(left((from + to) / 2)).toBeCloseTo(44000 - 5000, 6);
+		expect(left(to)).toBeCloseTo(44000 - 10000, 6);
+		// the quiet turn after it…
+		expect(left(show.faints[0].at)).toBeCloseTo(34000 - TURN_MS, 6);
+		// …then one falls, and the clock stands still for that
+		expect(left(show.fallen)).toBeCloseTo(33500, 6);
+		// the next is picked in half a second
+		expect(left(forced.start)).toBeCloseTo(33000, 6);
+		// and comes out: that is only a turn, however long it is seen
+		expect(left(forced.end - TURN_MS)).toBeCloseTo(33000, 6);
+		expect(left(forced.end)).toBeCloseTo(32500, 6);
+		// who takes longer to pick has less to wait afterwards
+		const entries = teams.entries.map((e, i) => (i === 4 ? { ...e, counts: 5000 } : e));
+		const slow = buildScript({ ...teams, entries });
+		expect(slow.swaps[1].start).toBe(slow.fallen + 5000);
+		expect(switchWaitAt(slow, 0, slow.swaps[1].end) * SWITCH_TIME).toBeCloseTo(32500 - 4500, 6);
 		expect(switchWaitAt(show, 1, show.duration)).toBe(0);
 	});
 
@@ -331,8 +352,8 @@ describe('a battle of teams', () => {
 			...teams,
 			entries: [
 				...last,
-				change({ turn: 3, fainted: true, after }),
-				change({ actor: 1, turn: 3, fainted: true, after }),
+				change({ turn: 4, fainted: true, counts: 500, after }),
+				change({ actor: 1, turn: 4, fainted: true, counts: 500, after }),
 			],
 		});
 		const [, a, b] = both.swaps;

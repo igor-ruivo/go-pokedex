@@ -106,6 +106,13 @@
 		"reset": "초기화",
 		"undo": "실행 취소"
 	},
+	"versus": {
+		"wayBetter": "AI보다 훨씬 잘했어요!",
+		"better": "AI보다 잘했어요",
+		"same": "AI와 비슷하게 했어요",
+		"worse": "AI보다 못했어요",
+		"wayWorse": "AI보다 훨씬 못했어요"
+	},
 	"report": {
 		"close": "아슬아슬한 승부",
 		"solid": "탄탄한 승리",

@@ -17,7 +17,7 @@ import { GameLanguage, useLanguage } from '../contexts/language-context';
 import { useSeenEvents } from '../contexts/seen-events-context';
 import type { IEntry, IPostEntry, IRocketGrunt } from '../DTOs/INews';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { useLiveNow } from '../hooks/useLiveNow';
+import { useEventsNow, useLiveNow } from '../hooks/useLiveNow';
 import { usePlayOnChange } from '../hooks/usePlayOnChange';
 import { useScrollAnchor } from '../hooks/useScrollAnchor';
 import {
@@ -29,15 +29,7 @@ import {
 	spotlightToPost,
 } from '../lib/calendar-events';
 import { startsIn, timeLeft } from '../lib/event-timing';
-import {
-	cleanName,
-	dateRange,
-	dayRange,
-	eventPhase,
-	formatEventDateTime,
-	nowAsEventTime,
-	sentenceCase,
-} from '../lib/format';
+import { cleanName, dateRange, dayRange, eventPhase, formatEventDateTime, isOver, sentenceCase } from '../lib/format';
 import { gblEventId } from '../lib/gbl';
 import { BONUS_ICON_URL, bonusIcons } from '../lib/milestone-icons';
 import { CALENDAR_TABS, type CalendarTab, R } from '../lib/nav';
@@ -270,30 +262,6 @@ const MiniGrid = ({
 			),
 		[entries, gamemasterPokemon, sets, endMap, now]
 	);
-
-	// Only "current" raid/spawn grids pass an `endMap` at all (see RaidsTab/
-	// SpawnsTab) — once any of THIS grid's own countdowns hits zero, the
-	// underlying "current" bucket it came from is stale (computed from a
-	// single non-live `nowAsEventTime()` snapshot, unlike this chip's own
-	// live `now`), and surgically dropping just this one chip risks a subtler
-	// bug than the one it fixes: the tab's own bucketing/date-tab boundaries,
-	// "nothing scheduled" empty state, and any entry that should have just
-	// rotated in from "upcoming" would all need to be recomputed in lockstep.
-	// A full reload re-derives everything from fresh data instead — simple,
-	// and guaranteed consistent. Guarded so a render tick that still sees the
-	// same expiry (before navigation actually happens) can't call it twice.
-	const reloadTriggeredRef = useRef(false);
-	useEffect(() => {
-		if (reloadTriggeredRef.current || !endMap) return;
-		const expired = sorted.some((e) => {
-			const end = endMap.get(e.speciesId);
-			return end !== undefined && end - now <= 0;
-		});
-		if (expired) {
-			reloadTriggeredRef.current = true;
-			window.location.reload();
-		}
-	}, [now, sorted, endMap]);
 
 	// `sets.ready` lags behind this tab's own `xFetchCompleted` gate (it's a
 	// completely separate data source — PvP/raid rankings, not the Calendar
@@ -634,7 +602,7 @@ const EventCard = ({
 	// down live and flips this card straight to "Live" the instant it starts,
 	// instead of sitting on a static "today" until some unrelated re-render.
 	const now = useLiveNow();
-	const phase = eventPhase(post.startDate, post.endDate, now);
+	const phase = eventPhase(post.startDate, now);
 	const title = eventDisplayTitle(post, gl, preferSubtitle, t('calendar:events.fallbackTitle'));
 	const bonuses = post.bonuses[gl] ?? [];
 	// the bonuses with their formatting (bullet points, bold, footnotes) when the data has it, the plain lines otherwise
@@ -686,11 +654,7 @@ const EventCard = ({
 					</i>
 				) : (
 					<i className='r-phase' data-phase={phase}>
-						{phase === 'live'
-							? t('calendar:events.phase.live')
-							: phase === 'soon'
-								? startsIn(post.startDate, now)
-								: t('calendar:events.phase.ended')}
+						{phase === 'live' ? t('calendar:events.phase.live') : startsIn(post.startDate, now)}
 					</i>
 				)}
 			</button>
@@ -847,17 +811,24 @@ const EventsTab = () => {
 		raidHoursFetchCompleted &&
 		pokemonFetchCompleted;
 
-	const list = useMemo(() => {
-		// Not a raw `Date.now()` — see nowAsEventTime()'s own doc comment.
-		// Getting this wrong is exactly what made events linger an hour past
-		// their real (local-time) end before disappearing.
-		const now = nowAsEventTime();
+	// Everything there is to list, over or not.
+	const allPosts = useMemo(() => {
 		// Spotlight Hours fold straight into the same Events feed — the
 		// pre-revamp site did the same (a Spotlight Hour is just a very short
 		// event), rather than giving them their own section.
 		// Max Mondays are the same kind of LeekDuck event (a day of Max Battles with its Dynamax Pokémon).
 		// Same for Raid Hours.
-		const allPosts = ready ? [...posts, ...leekduckPosts(spotlightHours, maxMondays, raidHours)] : [];
+		return ready ? [...posts, ...leekduckPosts(spotlightHours, maxMondays, raidHours)] : [];
+	}, [ready, posts, spotlightHours, maxMondays, raidHours]);
+	const scheduled = useMemo(
+		() => (seasonFetchCompleted && season ? [season, ...allPosts] : allPosts),
+		[allPosts, season, seasonFetchCompleted]
+	);
+	// An event leaves the list the moment it ends, also one that ends while the page is open.
+	const now = useEventsNow(scheduled);
+	const seasonNow = seasonFetchCompleted && season && !isOver(season, now) ? season : undefined;
+
+	const list = useMemo(() => {
 		// Same-day starts (the common case — most events go live at the same
 		// local hour) tie-break by shorter overall duration first, then
 		// alphabetically — never by exact start instant, or two events
@@ -869,7 +840,7 @@ const EventsTab = () => {
 			// page of their own for the current game language — LeekDuck-sourced
 			// synthetic posts (Spotlight Hours) always list every language here,
 			// so they're never filtered out by this (see their own note).
-			.filter((p) => p && p.endDate >= now && p.availableLocales.includes(gl))
+			.filter((p) => !isOver(p, now) && p.availableLocales.includes(gl))
 			.sort((a, b) => {
 				const dayDiff = dayOf(a.startDate) - dayOf(b.startDate);
 				if (dayDiff !== 0) return dayDiff;
@@ -877,8 +848,8 @@ const EventsTab = () => {
 				if (durationDiff !== 0) return durationDiff;
 				return a.title[gl].localeCompare(b.title[gl]);
 			});
-		return seasonFetchCompleted && season ? [season, ...events] : events;
-	}, [posts, spotlightHours, maxMondays, raidHours, ready, season, seasonFetchCompleted, gl]);
+		return seasonNow ? [seasonNow, ...events] : events;
+	}, [allPosts, now, seasonNow, gl]);
 
 	const dupeTitles = useMemo(() => duplicateTitles(list, gl), [list, gl]);
 
@@ -915,9 +886,9 @@ const EventsTab = () => {
 	if (!ready) return <Spinner />;
 	if (list.length === 0) return <p className='r-muted'>{t('calendar:events.noEvents')}</p>;
 
-	const seasonId = seasonFetchCompleted && season ? season.id : null;
+	const seasonId = seasonNow ? seasonNow.id : null;
 	// shown with the season it belongs to, whose dates it has
-	const gblCard = seasonFetchCompleted && season && gblSeason ? gblSeason : null;
+	const gblCard = seasonNow && gblSeason ? gblSeason : null;
 	return (
 		<>
 			<div className='r-section-h'>
@@ -1091,6 +1062,22 @@ const RaidsTab = () => {
 
 	const ready = postsFetchCompleted && specialBossesFetchCompleted && currentBossesFetchCompleted && fetchCompleted;
 
+	// `raidEvents` is the same local-time-encoded event feed as the
+	// Events tab (any post with raids listed) — see nowAsEventTime(). It
+	// excludes any pokemongo.com post with no page of its own in the
+	// current game language (LeekDuck posts always pass — their
+	// `availableLocales` always lists every language, since they have no
+	// per-locale page to check in the first place).
+	const raidEvents = useMemo(
+		(): Array<IPostEntry> => [
+			...posts.filter((p) => p && (p.raids?.length ?? 0) > 0 && p.availableLocales.includes(gl)),
+			...specialBosses.map(specialToPost),
+		],
+		[posts, specialBosses, gl]
+	);
+	// what begins or ends while the page is open moves to "Now", or is gone, right then
+	const now = useEventsNow(raidEvents);
+
 	const { current, upcoming, endMap, currentSources } = useMemo(() => {
 		const endMap = new Map<string, number>();
 		if (!ready) {
@@ -1101,18 +1088,7 @@ const RaidsTab = () => {
 				currentSources: [] as Array<SlotSourcePost>,
 			};
 		}
-		// `raidPosts` below is the same local-time-encoded event feed as the
-		// Events tab (any post with raids listed) — see nowAsEventTime(). Also
-		// excludes any pokemongo.com post with no page of its own in the
-		// current game language (LeekDuck posts always pass — their
-		// `availableLocales` always lists every language, since they have no
-		// per-locale page to check in the first place).
-		const now = nowAsEventTime();
-
-		const raidPosts: Array<IPostEntry> = [
-			...posts.filter((p) => p && (p.raids?.length ?? 0) > 0 && p.availableLocales.includes(gl)),
-			...specialBosses.map(specialToPost),
-		].filter((p) => p.endDate >= now);
+		const raidPosts = raidEvents.filter((p) => !isOver(p, now));
 
 		const seen = new Set<string>();
 		const current: Array<IEntry> = [];
@@ -1142,7 +1118,7 @@ const RaidsTab = () => {
 		// window's bosses are already merged into "Now" (with their countdown).
 		const upcoming = raidPosts.filter((p) => p.startDate > now).sort((a, b) => a.startDate - b.startDate);
 		return { current, upcoming, endMap, currentSources };
-	}, [ready, posts, specialBosses, currentBosses, gl]);
+	}, [ready, raidEvents, now, currentBosses]);
 
 	if (!ready) return <Spinner />;
 
@@ -1198,13 +1174,6 @@ const SpawnsTab = () => {
 	};
 	const slotRef = useRef<HTMLDivElement>(null);
 	usePlayOnChange(slotRef, sel, true);
-
-	if (!postsFetchCompleted || !spotlightHoursFetchCompleted || !fetchCompleted) {
-		return <Spinner />;
-	}
-
-	// Same local-time-encoded event feed as the Events tab — see nowAsEventTime().
-	const now = nowAsEventTime();
 	// A Spotlight Hour's featured Pokémon are a "current spawn" too, for the
 	// same duration — same synthetic post as the Events tab (see
 	// spotlightToPost), so it costs nothing beyond scanning it alongside
@@ -1212,9 +1181,21 @@ const SpawnsTab = () => {
 	// any pokemongo.com post with no page of its own in the current game
 	// language — see RaidsTab's own `raidPosts` note (LeekDuck posts always
 	// pass this).
-	const withWild = [...posts, ...spotlightHours.map(spotlightToPost)]
-		.filter((p) => p && (p.wild?.length ?? 0) > 0 && p.endDate >= now && p.availableLocales.includes(gl))
-		.sort((a, b) => a.startDate - b.startDate);
+	const spawnEvents = useMemo(
+		() =>
+			[...posts, ...spotlightHours.map(spotlightToPost)]
+				.filter((p) => p && (p.wild?.length ?? 0) > 0 && p.availableLocales.includes(gl))
+				.sort((a, b) => a.startDate - b.startDate),
+		[posts, spotlightHours, gl]
+	);
+	// Same local-time-encoded event feed as the Events tab — see nowAsEventTime().
+	const now = useEventsNow(spawnEvents);
+
+	if (!postsFetchCompleted || !spotlightHoursFetchCompleted || !fetchCompleted) {
+		return <Spinner />;
+	}
+
+	const withWild = spawnEvents.filter((p) => !isOver(p, now));
 
 	// spawns from events happening right this moment, merged & deduped
 	const nowSeen = new Set<string>();

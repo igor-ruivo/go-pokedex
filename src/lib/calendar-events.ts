@@ -7,6 +7,7 @@ import type {
 	ILeekduckSpecialRaidBoss,
 	ILeekduckSpotlightHour,
 } from '../queries/calendar';
+import { isOver } from './format';
 
 // LeekDuck (unlike pokemongo.com) has no per-locale URLs — every GameLanguage
 // key just repeats the one English page. Same `Object.values` (not
@@ -168,7 +169,7 @@ export const nowRaidEntries = (input: {
 	const raidPosts = [
 		...input.posts.filter((p) => p && (p.raids?.length ?? 0) > 0 && p.availableLocales.includes(input.language)),
 		...input.specialBosses.map(specialToPost),
-	].filter((p) => p.endDate >= input.now);
+	].filter((p) => !isOver(p, input.now));
 
 	const seen = new Set<string>();
 	const out: Array<IEntry> = [];

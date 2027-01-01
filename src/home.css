@@ -329,14 +329,9 @@
 .rvmp .h-stack > * + * {
 	margin-left: -9px;
 }
-/* same round sprite as the counter and ranking rows (.r-ctr-art), smaller */
+/* same round sprite as the counter and ranking rows (.r-disc), smaller */
 .rvmp .h-avatar {
-	width: 32px;
-	height: 32px;
-}
-.rvmp .h-avatar > img:not(.r-shadow-mark):not(.r-avatar-max) {
-	width: 86%;
-	height: 86%;
+	--disc: 32px;
 }
 .rvmp .h-stack-more {
 	display: grid;
@@ -882,8 +877,7 @@
 	}
 }
 .rvmp .h-top .h-avatar {
-	width: 38px;
-	height: 38px;
+	--disc: 38px;
 }
 /* the place number: a soft coin in the league's colour (a pale tint, never a dark disc) */
 .rvmp .h-coin {
@@ -1095,10 +1089,7 @@
 	margin-left: calc(var(--face-step, 38px) - var(--face, 52px));
 }
 .rvmp .h-faces .h-avatar {
-	position: relative;
-	width: var(--face, 52px);
-	height: var(--face, 52px);
-	overflow: visible;
+	--disc: var(--face, 52px);
 }
 .rvmp .h-avatar-shiny {
 	position: absolute;
@@ -1330,8 +1321,7 @@
 	font-size: 10px;
 }
 .rvmp .h-avatar--sm {
-	width: 28px;
-	height: 28px;
+	--disc: 28px;
 }
 .rvmp .h-skeleton--row-sm {
 	width: 100%;
@@ -1703,8 +1693,7 @@
 	color: var(--text);
 }
 .rvmp .h-spot-stage .h-avatar {
-	width: 48px;
-	height: 48px;
+	--disc: 48px;
 }
 .rvmp .h-spot-stage span:not(.h-avatar) {
 	max-width: 100%;
@@ -1986,9 +1975,6 @@
 	box-shadow:
 		inset 0 1px 0 var(--hi-1),
 		0 10px 28px -14px color-mix(in srgb, var(--kc) calc(70% * var(--glow-k)), transparent);
-}
-.rvmp .h-day[data-phase='ended'] {
-	opacity: 0.68;
 }
 .rvmp .h-day-date {
 	align-self: start;

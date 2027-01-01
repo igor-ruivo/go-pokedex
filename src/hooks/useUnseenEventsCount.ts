@@ -3,17 +3,18 @@ import { useMemo } from 'react';
 import { useLanguage } from '../contexts/language-context';
 import { useSeenEvents } from '../contexts/seen-events-context';
 import { leekduckPosts } from '../lib/calendar-events';
-import { nowAsEventTime } from '../lib/format';
+import { isOver } from '../lib/format';
 import { gblEventId } from '../lib/gbl';
 import { useCalendar } from '../queries/calendar';
 import { useGblSeason } from '../queries/gbl';
+import { useEventsNow } from './useLiveNow';
 
 /**
  * How many currently-listed events (Events tab, including the season card)
  * this device hasn't opened yet — powers the notification-style badge on
  * the Calendar nav icon. Mirrors EventsTab's own "what counts as a current
  * event" filter exactly (same feed — official posts *and* Spotlight Hours,
- * folded in via the same `spotlightToPost` — same `nowAsEventTime`-based
+ * folded in via the same `spotlightToPost` — same `useEventsNow`-based
  * cutoff), so the badge count always matches what you'd actually see if you
  * opened it.
  *
@@ -27,7 +28,6 @@ export const useUnseenEvents = (): { count: number; ready: boolean } => {
 		maxMondays,
 		raidHours,
 		postsFetchCompleted,
-		seasonFetchCompleted,
 		spotlightHoursFetchCompleted,
 		maxMondaysFetchCompleted,
 		raidHoursFetchCompleted,
@@ -36,27 +36,26 @@ export const useUnseenEvents = (): { count: number; ready: boolean } => {
 	const { seenIds } = useSeenEvents();
 	const { currentGameLanguage: gl } = useLanguage();
 
+	const all = useMemo(
+		() => [...(season ? [season] : []), ...posts, ...leekduckPosts(spotlightHours, maxMondays, raidHours)],
+		[season, posts, spotlightHours, maxMondays, raidHours]
+	);
+	const now = useEventsNow(all);
+
 	return useMemo(() => {
 		if (!postsFetchCompleted || !spotlightHoursFetchCompleted || !maxMondaysFetchCompleted || !raidHoursFetchCompleted)
 			return { count: 0, ready: false };
-		const now = nowAsEventTime();
-		const events = [...posts, ...leekduckPosts(spotlightHours, maxMondays, raidHours)].filter(
-			(p) => p && p.endDate >= now && p.availableLocales.includes(gl)
-		);
-		const all = seasonFetchCompleted && season ? [season, ...events] : events;
+		const listed = all.filter((p) => !isOver(p, now) && (p === season || p.availableLocales.includes(gl)));
 		// the GO Battle League card follows the season's, so it only counts with it
-		const gblUnseen = seasonFetchCompleted && season && gblSeason && !seenIds.has(gblEventId(gblSeason)) ? 1 : 0;
-		return { count: all.filter((p) => !seenIds.has(p.id)).length + gblUnseen, ready: true };
+		const gblUnseen = listed.includes(season) && gblSeason && !seenIds.has(gblEventId(gblSeason)) ? 1 : 0;
+		return { count: listed.filter((p) => !seenIds.has(p.id)).length + gblUnseen, ready: true };
 	}, [
-		posts,
-		spotlightHours,
-		maxMondays,
-		raidHours,
+		all,
+		now,
 		postsFetchCompleted,
 		spotlightHoursFetchCompleted,
 		maxMondaysFetchCompleted,
 		raidHoursFetchCompleted,
-		seasonFetchCompleted,
 		season,
 		gblSeason,
 		seenIds,

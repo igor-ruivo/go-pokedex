@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "Noch nicht geöffnet",
 		"phase": {
 			"season": "Saison",
-			"live": "Live",
-			"ended": "Beendet"
+			"live": "Live"
 		},
 		"bonuses": "Boni",
 		"rewards": "Belohnungen",

@@ -106,6 +106,13 @@
 		"reset": "重設",
 		"undo": "復原"
 	},
+	"versus": {
+		"wayBetter": "你打得比 AI 好太多了！",
+		"better": "你打得比 AI 好",
+		"same": "你和 AI 打得差不多",
+		"worse": "你打得比 AI 差",
+		"wayWorse": "你打得比 AI 差很多"
+	},
 	"report": {
 		"close": "險勝",
 		"solid": "穩穩獲勝",

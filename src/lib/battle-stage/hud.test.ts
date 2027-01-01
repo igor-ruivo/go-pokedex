@@ -117,7 +117,7 @@ describe('the opponent’s Charged Move', () => {
 	afterAll(() => void vi.unstubAllGlobals());
 
 	// with a shield to decide on, and with none left to ask about
-	it.each([2, 0] as const)('is not named before it is thrown when they are hidden (%i shields)', (shields) => {
+	it.each([2, 0] as const)('is not named before it is thrown when the player fights them (%i shields)', (shields) => {
 		const read = readBattle(shields, true);
 		expect(read.charging).toContain('INCOMING');
 		expect(read.namedBefore).toBe(false);
@@ -125,7 +125,7 @@ describe('the opponent’s Charged Move', () => {
 		expect(read.namedAfter).toBe(true);
 	});
 
-	it.each([2, 0] as const)('is named right away when the player knows them (%i shields)', (shields) => {
+	it.each([2, 0] as const)('is named right away in a simulation (%i shields)', (shields) => {
 		const read = readBattle(shields, false);
 		expect(read.charging).not.toContain('INCOMING');
 		expect(read.namedBefore).toBe(true);

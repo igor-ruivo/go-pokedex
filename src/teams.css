@@ -1142,13 +1142,8 @@
 	pointer-events: none;
 }
 /* the same round sprite as the ranking and counter rows */
-.rvmp .r-tm-picker-list .r-search-sprite {
-	width: 44px;
-	height: 44px;
-}
-.rvmp .r-tm-picker-list .r-search-sprite > img:not(.r-shadow-mark) {
-	width: 36px;
-	height: 36px;
+.rvmp .r-tm-picker-list .r-disc {
+	--disc: 44px;
 }
 .rvmp .r-tm-picker-list button:not(:disabled):hover,
 .rvmp .r-tm-picker-list button:not(:disabled):focus-visible {
@@ -2995,43 +2990,29 @@
 	display: grid;
 	min-width: 0;
 }
-/* the round portrait of the ranking rows (.r-ctr-art), its ring in the colours of the Pokémon's types, half and half */
-.rvmp .r-tm-board-art {
-	position: relative;
-	display: grid;
-	flex: none;
-	place-items: center;
-	width: 46px;
-	height: 46px;
-	border: 2px solid transparent;
-	border-radius: 50%;
-	background:
-		linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
-		conic-gradient(from 45deg, var(--tc2) 0 180deg, var(--tc) 0) border-box;
+/* the same round portrait as the ranking rows, with room for its outer ring. Its marks and its sprite stay among themselves, under the
+   button that lies over the whole card */
+.rvmp .r-tm-board-member .r-disc {
+	--disc: 42px;
+	margin: 2px;
+	isolation: isolate;
 }
-.rvmp .r-tm-board-art > img:not(.r-shadow-mark):not(.r-buddy-mark) {
-	display: block;
-	width: 36px;
-	height: 36px;
-	object-fit: contain;
-}
-.rvmp .r-tm-board-art > .r-shadow-mark {
-	position: absolute;
+.rvmp .r-tm-board-member .r-disc > .r-shadow-mark {
 	right: -5px;
 	bottom: -5px;
-	z-index: 3;
 	width: 20px;
 	height: 20px;
 	padding: 2px;
 }
-.rvmp .r-tm-board-art > .r-buddy-mark {
+.rvmp .r-tm-board-member .r-disc > .r-buddy-mark {
 	top: -5px;
 	left: -6px;
+	z-index: 6;
 	width: 20px;
 	height: 20px;
 }
 /* the Super Max Mega symbol sits right under the crown */
-.rvmp .r-tm-board-art > .r-super-mark {
+.rvmp .r-tm-board-member .r-disc > .r-super-mark {
 	top: 16px;
 }
 .rvmp .r-tm-board-name {
@@ -3278,9 +3259,8 @@
 		flex-direction: column;
 		gap: 4px;
 	}
-	.rvmp .r-tm-board-art {
-		width: 44px;
-		height: 44px;
+	.rvmp .r-tm-board-member .r-disc {
+		--disc: 40px;
 	}
 	.rvmp .r-tm-board-text {
 		justify-items: center;

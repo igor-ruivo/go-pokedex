@@ -106,6 +106,13 @@
 		"reset": "Azzera",
 		"undo": "Annulla"
 	},
+	"versus": {
+		"wayBetter": "Hai fatto molto meglio dell’IA!",
+		"better": "Hai fatto meglio dell’IA",
+		"same": "Hai fatto più o meno come l’IA",
+		"worse": "Hai fatto peggio dell’IA",
+		"wayWorse": "Hai fatto molto peggio dell’IA"
+	},
 	"report": {
 		"close": "Per un soffio",
 		"solid": "Una vittoria solida",

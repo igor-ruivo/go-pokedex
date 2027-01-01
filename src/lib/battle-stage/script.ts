@@ -63,9 +63,7 @@ const FILL_MS = 120;
 /** From the finishing blow of a Fast Move to the Pokémon falling, how long the fall takes, and how long the result stays. */
 const FAINT_DELAY = TURN_MS;
 export const FAINT_MS = 1000;
-/** How long the AI takes to pick the next one. */
-const PICK_MS = TURN_MS;
-/** A switch takes the turn it costs; the new one is there after this much of it. */
+/** A switch takes the turn it costs; the new one is there after this much of it. It is seen to come out for longer (see scene.ts). */
 const SWAP_MS = TURN_MS;
 const SWAP_LEAVE_MS = 170;
 const OUTRO_MS = 2000;
@@ -135,8 +133,12 @@ export interface StageScript {
 	swaps: Array<StageSwap>;
 	/** When each Pokémon that faints falls. */
 	faints: Array<{ side: 0 | 1; at: number }>;
-	/** The times the battle's own clock stands still: the scenes of the Charged Moves, and waiting for who comes next. */
-	pauses: Array<[number, number]>;
+	/**
+	 * The times the battle's own clock stands still: the scenes of the Charged Moves, and waiting for who comes next. The wait for the next
+	 * switch goes on in them by as much as the battle has counted for them (`counts`), however long they are seen: ten seconds for a
+	 * Charged Move, and nothing for what is only there to be seen, like a Pokémon falling or coming out.
+	 */
+	pauses: Array<[from: number, to: number, counts: number]>;
 	/** When the result is announced. */
 	result: number;
 	duration: number;
@@ -206,12 +208,19 @@ export const buildScript = (log: BattleLog, held: Readonly<Record<number, number
 	let threw = -1;
 	/** …in which both did. The quiet turn after it passes between the two, so that each has its own time on the clock. */
 	let doubled = -1;
-	/** Stops the battle's clock as a turn begins until something has been seen; the last of it may be a turn in which nothing happens. */
-	const pause = (turn: number, to: number, quiet = 0) => {
+	/**
+	 * Stops the battle's clock as a turn begins until something has been seen; the last of it may be a turn in which nothing happens. What
+	 * it counts for the next switch passes in all of it, or in a part of it.
+	 */
+	const pause = (turn: number, to: number, counts: number, quiet = 0, part?: readonly [from: number, to: number]) => {
 		const from = turnStart(turn, shift);
 		// where the quiet turn has passed already, the clock stands a turn later
 		const late = turn <= doubled + 1 ? TURN_MS : 0;
-		pauses.push([from + late, to - quiet + late]);
+		const [begin, end] = [from + late, to - quiet + late];
+		const [since, until] = part ?? [begin, end];
+		if (since > begin) pauses.push([begin, since, 0]);
+		if (until > since) pauses.push([since, until, counts]);
+		if (end > until) pauses.push([until, end, 0]);
 		shift += to - quiet - from;
 		busy = resumed = to;
 	};
@@ -222,7 +231,7 @@ export const buildScript = (log: BattleLog, held: Readonly<Record<number, number
 		const { turn, at } = breaking;
 		breaking = undefined;
 		if (threw !== turn) stopped = { turn, at, shift };
-		pause(turn + 1, at + BREAK_MS, threw === turn ? QUIET_MS : 0);
+		pause(turn + 1, at + BREAK_MS, 0, threw === turn ? QUIET_MS : 0);
 	};
 
 	let before = log.start;
@@ -233,7 +242,7 @@ export const buildScript = (log: BattleLog, held: Readonly<Record<number, number
 			let swap: StageSwap;
 			if (!entry.fainted) {
 				// the quiet turn is the one to switch in for free: then it is seen, once the field is back
-				if (turnStart(entry.turn, shift) < resumed) pause(entry.turn, resumed);
+				if (turnStart(entry.turn, shift) < resumed) pause(entry.turn, resumed, 0);
 				const start = turnStart(entry.turn, shift);
 				swap = { entry, start, shown: start + SWAP_LEAVE_MS, end: start + SWAP_MS };
 				busy = Math.max(busy, swap.end);
@@ -241,10 +250,12 @@ export const buildScript = (log: BattleLog, held: Readonly<Record<number, number
 				// both fainted: the two new ones come out together
 				swap = { ...last, entry };
 			} else {
-				const due = turnStart(entry.turn + 1, shift);
-				const start = Math.max(due, fallen + (held[i] ?? PICK_MS));
+				// it is picked once the other one is gone, and the turn it comes in passes as it comes out
+				const gone = Math.max(turnStart(entry.turn + 1, shift), fallen);
+				const wait = entry.counts ?? 0;
+				const start = gone + Math.max(held[i] ?? 0, wait);
 				swap = { entry, start, shown: start, end: start + COME_OUT_MS };
-				pause(entry.turn + 1, swap.end, threw === entry.turn ? QUIET_MS : 0);
+				pause(entry.turn + 1, swap.end, wait, QUIET_MS, [gone, start]);
 			}
 			swaps.push(swap);
 			events.push(swap);
@@ -267,7 +278,7 @@ export const buildScript = (log: BattleLog, held: Readonly<Record<number, number
 					else stopped = { turn: entry.turn, at: due, shift };
 					threw = entry.turn;
 				}
-				pause(entry.turn + 1, hit.back, QUIET_MS);
+				pause(entry.turn + 1, hit.back, entry.counts ?? 0, QUIET_MS);
 			} else {
 				// one that was on when a Charged Move began lands as the field is back
 				const impact = Math.max(turnStart(entry.turn + 1, shift), resumed);
@@ -387,12 +398,18 @@ export const sidesAt = (script: StageScript, log: BattleLog, ms: number): [SideS
 export const swapAt = (script: StageScript, side: 0 | 1, ms: number): StageSwap | undefined =>
 	script.swaps.findLast((s) => s.entry.actor === side && s.start <= ms);
 
-/** How much of the wait for its next switch a side has left at a moment, from 1 to 0: only the turns count. */
+/** How much of the wait for its next switch a side has left at a moment, from 1 to 0. It goes on whatever the battle stands still for. */
 export const switchWaitAt = (script: StageScript, side: 0 | 1, ms: number): number => {
 	const last = script.swaps.findLast((s) => s.entry.actor === side && !s.entry.fainted && s.start <= ms);
 	if (!last) return 0;
 	let passed = ms - last.start;
-	for (const [from, to] of script.pauses) if (from >= last.start && from < ms) passed -= Math.min(ms, to) - from;
+	for (const [from, to, counts] of script.pauses) {
+		// not what the switch itself waited for
+		if (to <= last.end || from >= ms) continue;
+		const seen = Math.min(ms, to) - from;
+		// of one that is still on, nobody knows yet how long it will be
+		passed += (to === Infinity ? Math.min(seen, counts) : (counts * seen) / (to - from)) - seen;
+	}
 	return clamp01(1 - passed / SWITCH_TIME);
 };
 

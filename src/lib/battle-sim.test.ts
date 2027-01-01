@@ -16,6 +16,7 @@ import {
 	placeInLineup,
 } from './battle-link';
 import {
+	compareToAI,
 	fastMovesPerThrow,
 	matchupReport,
 	recordBattle,
@@ -58,13 +59,30 @@ const movesOf = (log: BattleLog) => log.entries.filter((e): e is MoveEntry => e.
 const mirrors = fighters.map((a) => [a, a] as const);
 const label = (pair: readonly [TeamSlotDescriptor, TeamSlotDescriptor]) => pair.map((p) => p.speciesId).join(' v ');
 
+describe('compareToAI', () => {
+	it('goes by how far apart the two ratings are', () => {
+		expect(compareToAI(900, 600)).toBe('wayBetter');
+		expect(compareToAI(700, 600)).toBe('better');
+		expect(compareToAI(620, 600)).toBe('same');
+		expect(compareToAI(580, 600)).toBe('same');
+		expect(compareToAI(300, 400)).toBe('worse');
+		expect(compareToAI(100, 400)).toBe('wayWorse');
+	});
+	it('never says that a win is about the same as a defeat', () => {
+		expect(compareToAI(501, 498)).toBe('better');
+		expect(compareToAI(498, 501)).toBe('worse');
+		expect(compareToAI(501, 500)).toBe('better');
+		expect(compareToAI(500, 500)).toBe('same');
+	});
+});
+
 describe('two with the same Attack', () => {
 	const shields: Shields = [1, 1];
-	/** Charged Moves used by someone who had been knocked out before. */
+	/** Charged Moves used by someone who had been knocked out before. What a Cramorant spits back as it falls isn't one it throws. */
 	const afterwards = (log: BattleLog) =>
 		log.entries.filter((e, i) => {
 			const before = i > 0 ? log.entries[i - 1].after : log.start;
-			return e.category === 'charged' && before[e.actor].hp <= 0;
+			return e.category === 'charged' && !e.moveId.startsWith('GULP_MISSILE') && before[e.actor].hp <= 0;
 		});
 
 	it('knock each other out by PvPoke’s rules, which are the ones of the table', () => {
@@ -103,7 +121,8 @@ describe('two with the same Attack', () => {
 			const team = [fighters[i], fighters[i + 1], fighters[i + 2]];
 			expect(afterwards(simulateTeams(ctx, [team, team], [1, 1]))).toEqual([]);
 		}
-	});
+		// whole battles of teams, in which the AI simulates a lot to decide what to do
+	}, 60_000);
 
 	it('never has two Charged Moves at the same time on the clock', () => {
 		let doubles = 0;

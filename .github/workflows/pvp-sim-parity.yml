@@ -2,9 +2,9 @@ name: PvP Simulator Parity
 
 # Runs PvPoke's own, unmodified simulator (downloaded fresh from GitHub) and this repo's TypeScript port on the same
 # teams, and fails — alerting Discord — if a single threat score, threat or matchup rating differs. This is the full
-# comparison, not the hash check: it catches the port drifting from what PvPoke does *today*. Then it checks the little that is
-# copied by hand from PvPoke's Ranker.js and the game's combat settings (scripts/pvp-sim-parity/upstream.mts). Daily, after the
-# data and ranking jobs, and on demand.
+# comparison, not the hash check: it catches the port drifting from what PvPoke does *today*. Then it checks what is copied by hand
+# from PvPoke's Ranker.js, from its battle AI (TrainingAI.js and what that goes by), from its list of moves (which are a Mega's own)
+# and from the game's combat settings (scripts/pvp-sim-parity/upstream.mts). Daily, after the data and ranking jobs, and on demand.
 
 on:
   schedule:
@@ -88,7 +88,7 @@ jobs:
             WHAT="go-pokedex's simulator port no longer matches PvPoke's current code (or the check itself broke). Diff PvPoke's source against src/lib/pvp-sim, port the change, re-run pnpm run pvp-sim:parity and update the hashes in dex-server. "
           fi
           if [ "${{ steps.upstream.outcome }}" == "failure" ]; then
-            WHAT="${WHAT}Something go-pokedex copies by hand changed: PvPoke's Ranker.js (src/lib/counters.ts) or the game's combat settings (the times of the Battle view). The log says which, and what to update. "
+            WHAT="${WHAT}Something go-pokedex copies by hand changed: PvPoke's Ranker.js (src/lib/counters.ts), its battle AI (src/lib/pvp-sim/training-ai.ts), which moves are a Mega's own (src/lib/pvp-sim/damage.ts) or the game's combat settings (the times of the Battle view). The log says which, and what to update. "
           fi
 
           JSON_PAYLOAD="{\"content\":\"<@&1393406141777838151>\",\"embeds\":[{\"title\":\"❌ PvP Simulator Parity Failed\",\"description\":\"${WHAT}Logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",\"color\":16711680,\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\"}]}"

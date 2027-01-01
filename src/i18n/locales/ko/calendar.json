@@ -58,8 +58,7 @@
 		"unseenAriaLabel": "아직 확인하지 않음",
 		"phase": {
 			"season": "시즌",
-			"live": "진행 중",
-			"ended": "종료됨"
+			"live": "진행 중"
 		},
 		"bonuses": "보너스",
 		"rewards": "보상",

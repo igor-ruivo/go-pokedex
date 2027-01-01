@@ -197,10 +197,17 @@
 	}
 	/* the phone begins where the cards do */
 	.rvmp .r-bt:has(.r-bt-outcome) .r-bt-side > header {
-		min-height: 52px;
+		min-height: 78px;
 	}
-	/* the title and the tabs belong to neither side: plain from edge to edge, down to the tabs' line, which is as wide */
+	/* the title and the tabs belong to neither side: plain from edge to edge, down to the tabs' line, which is as wide. They are over the
+	   colours also while what is under them fades in: for that long it is a layer of its own, with the colours in it, that reach up here */
+	.rvmp:has(.r-bt) .r-page-title {
+		position: relative;
+		z-index: 2;
+	}
 	.rvmp:has(.r-bt) .r-tabs {
+		position: relative;
+		z-index: 1;
 		border-image: linear-gradient(to top, var(--border) 1px, var(--bg) 1px) fill 0 / 0 / 100vh 100vw 0;
 	}
 	.rvmp:has(.r-bt) .r-tabs-scroller {
@@ -318,17 +325,18 @@
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
-/* how the simulation ends, over the phone: each score on its own side */
+/* how the battle ends, over the phone: each score on its own side, and what else there is to say under them */
 .rvmp .r-bt-outcome {
-	display: flex;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-content: center;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--s2);
+	gap: 6px var(--s2);
 	width: 100%;
 	max-width: calc(var(--w) + 2 * var(--edge));
-	min-height: 52px;
+	min-height: 78px;
 	margin: 0 auto var(--s4);
-	padding: 6px 8px;
+	padding: 8px;
 	border: 1px solid var(--border);
 	border-radius: 18px;
 	background: var(--surface);
@@ -342,7 +350,7 @@
 .rvmp .r-bt-outcome[data-pending] {
 	position: relative;
 }
-.rvmp .r-bt-outcome[data-pending] > :not(.r-bt-simulating) {
+.rvmp .r-bt-outcome[data-pending] > :not(.r-bt-simulating, .r-bt-whose) {
 	visibility: hidden;
 }
 .rvmp .r-bt-outcome > .r-bt-simulating {
@@ -365,6 +373,22 @@
 	min-width: 0;
 	margin: 0;
 	line-height: 1.2;
+}
+.rvmp .r-bt-outcome > :is(.r-bt-whose, .r-bt-note, .r-bt-versus) {
+	grid-column: 1 / -1;
+}
+.rvmp .r-bt-outcome > .r-seg.r-bt-whose {
+	margin-bottom: 4px;
+}
+.rvmp .r-bt-outcome > .r-bt-note {
+	color: var(--text-dim);
+	font-size: 12.5px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.rvmp .r-bt-outcome > .r-bt-versus {
+	padding-bottom: 2px;
+	font-size: 14px;
 }
 .rvmp .r-bt-outcome small {
 	color: var(--text-dim);
@@ -827,7 +851,27 @@
 	border-bottom-right-radius: 0;
 	background: var(--surface-2);
 }
-.rvmp .r-bt-lobby-split > button {
+/* the ways in, side by side: to play it, and to watch how it goes */
+.rvmp .r-bt-lobby-ways {
+	position: relative;
+	display: grid;
+	/* as wide as each other, where there is room */
+	grid-auto-columns: minmax(min-content, 1fr);
+	grid-auto-flow: column;
+	gap: 6px;
+	max-width: calc(100% - 2 * var(--s2));
+	padding: 7px;
+	border-radius: var(--r-pill);
+	background: var(--surface);
+}
+.rvmp .r-bt-lobby-ways > button {
+	min-height: 50px;
+	gap: clamp(3px, 7 * var(--u), 8px);
+	padding: 4px clamp(8px, 14 * var(--u), 20px);
+	font-size: clamp(12px, 16.5 * var(--u), 16px);
+	line-height: 1.15;
+	/* a line ends between words, also in Japanese and Korean */
+	word-break: keep-all;
 	transition:
 		transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
 		filter 0.15s ease,
@@ -835,11 +879,21 @@
 		color 0.15s ease;
 }
 /* nothing to see through it, and nothing to see at all of a simulation that is in at once */
-.rvmp .r-bt-lobby-split > button:disabled {
+.rvmp .r-bt-lobby-ways > button:only-child {
+	min-width: 164px;
+	font-size: 16px;
+}
+.rvmp .r-bt-lobby-ways > button:disabled {
 	opacity: 1;
 	background: var(--surface-3);
 	color: var(--text-dim);
 	transition-delay: 0.12s;
+}
+.rvmp .r-bt-lobby-ways svg {
+	flex: none;
+	width: clamp(14px, 18 * var(--u), 18px);
+	height: clamp(14px, 18 * var(--u), 18px);
+	fill: currentcolor;
 }
 /* where the two sides meet, in their colours */
 .rvmp .r-bt-lobby-split {
@@ -859,21 +913,18 @@
 .rvmp .r-bt-lobby-split path[data-side] {
 	fill: var(--sc);
 }
-.rvmp .r-bt-lobby-split > :is(button, span) {
+.rvmp .r-bt-lobby-split > span {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 164px;
+	min-width: 76px;
 	min-height: 50px;
 	border-radius: var(--r-pill);
+	background: var(--surface-3);
 	box-shadow: 0 0 0 7px var(--surface);
 	font-size: 16px;
 	font-weight: 800;
-}
-.rvmp .r-bt-lobby-split > span {
-	min-width: 76px;
-	background: var(--surface-3);
 }
 .rvmp .r-bt-lobby-league {
 	display: flex;
@@ -1019,12 +1070,6 @@
 .rvmp .r-bt-lobby-more {
 	display: grid;
 	gap: 10px;
-	min-height: 40px;
-}
-.rvmp .r-bt-lobby-more .r-tm-btn {
-	border-color: transparent;
-	background: none;
-	font-size: 14px;
 }
 .rvmp .r-bt-lobby-more p {
 	margin: 0;
@@ -1037,9 +1082,6 @@
 @media (hover: hover) {
 	.rvmp .r-bt-lobby-team li button:hover {
 		border-color: var(--sc);
-	}
-	.rvmp .r-bt-lobby-more .r-tm-btn:hover {
-		background: var(--surface-2);
 	}
 }
 /* ---- the battle on the screen --------------------------------------------------------------------------------------------- */
@@ -1151,45 +1193,14 @@
 }
 
 /* ---- on or off: the Pokémon attacks by itself -------------------------------------------------------------------------- */
+/* under the names, over everything else in a battle */
 .rvmp .r-bt-auto {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	min-height: 40px;
-	font-size: 14px;
-	font-weight: 700;
-	line-height: 1.2;
-}
-.rvmp .r-bt-auto > i {
-	flex: none;
-	width: 40px;
-	height: 24px;
-	padding: 3px;
-	border-radius: var(--r-pill);
-	background: var(--border-strong);
-	transition: background 0.16s ease;
-}
-.rvmp .r-bt-auto > i::before {
-	content: '';
-	display: block;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	background: #fff;
-	transition: translate 0.16s ease;
-}
-.rvmp .r-bt-auto[aria-checked='true'] > i {
-	background: var(--accent);
-}
-.rvmp .r-bt-auto[aria-checked='true'] > i::before {
-	translate: 16px 0;
-}
-/* in a battle: under the names, over everything else */
-.rvmp .r-bt-screen > .r-bt-auto {
 	position: absolute;
 	top: calc(var(--inset) + 67 * var(--u));
 	right: calc(8.2 * var(--u));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	gap: calc(8 * var(--u));
 	max-width: calc(152 * var(--u));
 	min-height: calc(31 * var(--u));
@@ -1198,32 +1209,42 @@
 	background: rgb(20 26 48 / 0.62);
 	color: #fff;
 	font-size: calc(12.5 * var(--u));
+	font-weight: 700;
 	line-height: 1.05;
 	text-align: left;
 	-webkit-tap-highlight-color: transparent;
 }
 /* as big as a finger */
-.rvmp .r-bt-screen > .r-bt-auto::after {
+.rvmp .r-bt-auto::after {
 	content: '';
 	position: absolute;
 	inset: -7px;
 }
-.rvmp .r-bt-screen > .r-bt-auto > i {
+.rvmp .r-bt-auto > i {
+	flex: none;
 	width: calc(34 * var(--u));
 	height: calc(21 * var(--u));
 	padding: calc(3 * var(--u));
+	border-radius: var(--r-pill);
+	background: rgb(255 255 255 / 0.34);
+	transition: background 0.16s ease;
 }
-.rvmp .r-bt-screen > .r-bt-auto > i::before {
+.rvmp .r-bt-auto > i::before {
+	content: '';
+	display: block;
 	width: calc(15 * var(--u));
 	height: calc(15 * var(--u));
+	border-radius: 50%;
+	background: #fff;
+	transition: translate 0.16s ease;
 }
-.rvmp .r-bt-screen > .r-bt-auto[aria-checked='true'] > i::before {
+.rvmp .r-bt-auto[aria-checked='true'] > i {
+	background: var(--accent);
+}
+.rvmp .r-bt-auto[aria-checked='true'] > i::before {
 	translate: calc(13 * var(--u)) 0;
 }
-.rvmp .r-bt-screen > .r-bt-auto[aria-checked='false'] > i {
-	background: rgb(255 255 255 / 0.34);
-}
-.rvmp .r-bt-screen > .r-bt-auto:focus-visible {
+.rvmp .r-bt-auto:focus-visible {
 	outline: 2px solid #fff;
 	outline-offset: 2px;
 }
@@ -1396,14 +1417,27 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: var(--s6);
 }
-.rvmp .r-bt-report > .r-seg {
+/* the simulated battle or the player's own */
+.rvmp .r-seg.r-bt-whose {
 	justify-self: center;
 	margin: 0;
 	border-radius: var(--r-pill);
 	background: var(--surface-2);
 }
-.rvmp .r-bt-report > .r-seg button[data-active='true'] {
+.rvmp .r-seg.r-bt-whose button[data-active='true'] {
 	box-shadow: none;
+}
+/* how the player did next to the AI */
+.rvmp .r-bt-versus {
+	font-weight: 700;
+	text-align: center;
+	text-wrap: balance;
+}
+.rvmp .r-bt-versus:is([data-versus='wayBetter'], [data-versus='better']) {
+	color: var(--pos);
+}
+.rvmp .r-bt-versus:is([data-versus='wayWorse'], [data-versus='worse']) {
+	color: var(--neg);
 }
 .rvmp .r-bt-board {
 	display: grid;
@@ -1421,6 +1455,10 @@
 	font-weight: 700;
 	line-height: 1.5;
 	font-variant-numeric: tabular-nums;
+}
+.rvmp .r-bt-verdict > .r-bt-versus {
+	margin-top: 6px;
+	font-size: 16px;
 }
 .rvmp .r-bt-verdict h2 {
 	display: flex;
@@ -1452,8 +1490,7 @@
 	padding: 0 20px;
 	font-size: 14px;
 }
-.rvmp .r-bt-verdict .r-tm-btn svg,
-.rvmp .r-bt-lobby-split .r-tm-btn svg {
+.rvmp .r-bt-verdict .r-tm-btn svg {
 	width: 18px;
 	height: 18px;
 	fill: currentcolor;

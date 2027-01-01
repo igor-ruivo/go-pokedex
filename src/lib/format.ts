@@ -300,11 +300,24 @@ export const dayRange = (start: number, end: number, locale: string): string => 
 		: `${dfEventShort(locale).format(s)} – ${dfEventShort(locale).format(e)}`;
 };
 
-export type EventPhase = 'live' | 'soon' | 'ended';
-// `start`/`end` are in the same faked-UTC "local wall clock" scheme as
+/** Whether an event is over, which it is from the very moment it ends: nothing that lists events shows it from then on. */
+export const isOver = (event: { endDate: number }, now: number): boolean => event.endDate <= now;
+
+/**
+ * The last time, up to `now`, that one of `events` began or ended (0 when none has). To tell which of them are over, on, or still to
+ * come it is as good as `now`, and it stays the same until that changes.
+ */
+export const lastChange = (events: ReadonlyArray<{ startDate: number; endDate: number }>, now: number): number =>
+	events.reduce(
+		(last, { startDate, endDate }) => Math.max(last, startDate <= now ? startDate : 0, endDate <= now ? endDate : 0),
+		0
+	);
+
+/** Of an event that isn't over (see `isOver`): one that is isn't shown. */
+export type EventPhase = 'live' | 'soon';
+// `start` is in the same faked-UTC "local wall clock" scheme as
 // everything else on this page — the default `now` has to match that scheme
 // (see `nowAsEventTime`), not a raw `Date.now()`, or "live" would keep
 // tracking the viewer's *real* UTC offset from the event instead of their
-// wall clock actually reading between the two times.
-export const eventPhase = (start: number, end: number, now = nowAsEventTime()): EventPhase =>
-	now < start ? 'soon' : now > end ? 'ended' : 'live';
+// wall clock actually being past its start.
+export const eventPhase = (start: number, now = nowAsEventTime()): EventPhase => (now < start ? 'soon' : 'live');

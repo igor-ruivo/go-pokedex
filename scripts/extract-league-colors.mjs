@@ -17,8 +17,8 @@ const SOLO_FILES = {
 	'willpower-1500': `${ROOT}/cups/willpower_cup_icon.png`,
 	'colormega-1500': `${ROOT}/cups/color-mega.png`,
 	'halloweenmega-1500': `${ROOT}/cups/halloween-mega.png`,
-	'laic2027-1500': `${ROOT}/cups/laic.png`,
-	'laic2027gbl-1500': `${ROOT}/cups/laic.png`,
+	'laic-1500': `${ROOT}/cups/laic.png`,
+	'laicgbl-1500': `${ROOT}/cups/laic.png`,
 	'mountain-1500': `${ROOT}/cups/mountainCup_icon.png`,
 	'holiday-1500': `${ROOT}/cups/holiday_league_icon.png`,
 };

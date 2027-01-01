@@ -1,6 +1,7 @@
 import type { GameLanguage } from '../contexts/language-context';
 import type { IEntry, IPostEntry } from '../DTOs/INews';
 import type { IRankedPokemon } from '../DTOs/IRankedPokemon';
+import { isOver } from './format';
 
 /** The kinds of content an event brings, in the order the Home card shows them. */
 export const HIGHLIGHT_KINDS = ['raids', 'maxBattles', 'wild', 'researches', 'eggs'] as const;
@@ -27,7 +28,7 @@ export const featuredEvents = (
 ): Array<IPostEntry> => {
 	const usable = posts.filter(
 		(p) =>
-			p && p.id !== skipId && p.endDate >= now && p.availableLocales.includes(gl) && !!(p.title[gl] || p.subtitle[gl])
+			p && p.id !== skipId && !isOver(p, now) && p.availableLocales.includes(gl) && !!(p.title[gl] || p.subtitle[gl])
 	);
 	const live = usable.filter((p) => p.startDate <= now).sort((a, b) => a.endDate - b.endDate);
 	const coming = usable

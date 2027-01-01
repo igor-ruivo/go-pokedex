@@ -59,7 +59,11 @@ export const createSimContext = (
 				dex: info?.dex ?? 0,
 				types: normaliseTypes(form?.types ?? info?.types ?? []),
 				baseStats: form?.baseStats ?? info!.baseStats,
-				tags: [...(isShadow ? ['shadow'] : []), ...(excluded.has(speciesId) ? ['teambuilderexclude'] : [])],
+				tags: [
+					...(isShadow ? ['shadow'] : []),
+					...(info?.isMega ? ['mega'] : []),
+					...(excluded.has(speciesId) ? ['teambuilderexclude'] : []),
+				],
 				bestIvs,
 				formChange: form?.formChange,
 				originalFormId: form?.originalFormId,

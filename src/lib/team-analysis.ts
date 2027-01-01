@@ -529,9 +529,10 @@ export const slotKey = (
 /**
  * What identifies a team for rating it: like `encodeTeam`, but without the Best Buddy flag. The flag only matters through
  * the IVs and the level it sets (which are in the key), so flipping it on its own must not look like a different team —
- * and so must not re-run its battles.
+ * and so must not re-run its battles. Super Max does matter by itself: it makes the Mega's “+” move stronger.
  */
-export const evaluationKey = (team: ReadonlyArray<TeamSlotDescriptor>): string => team.map(slotIdentityKey).join(',');
+export const evaluationKey = (team: ReadonlyArray<TeamSlotDescriptor>): string =>
+	team.map((slot) => slotIdentityKey(slot) + (slot.superMega ? '@S' : '')).join(',');
 
 /**
  * What makes a Pokémon the same one: `slotKey` without the Best Buddy flag. The flag only matters through the IVs and the
