@@ -6,6 +6,7 @@ import {
 	slotIdentityKey,
 	type SlotIvs,
 	type TeamSlotDescriptor,
+	withoutRibbon,
 } from './team-analysis';
 
 /**
@@ -193,7 +194,8 @@ export interface BuildContext {
  * what the statuses allow (50, +1 Best Buddy, +2 Super Max Mega). A build that is over the league's CP cap is NOT refused: it is
  * kept, shown with its CP in red, and simply not rated until it fits.
  * Only one Pokémon per team is a Best Buddy: making this one the buddy takes it from the current one, which goes back to the
- * defaults. A Super Max Mega is only for a species that can be one; a status left out of the change stays as it is.
+ * defaults (but stays a Super Max Mega, if it is one). A Super Max Mega is only for a species that can be one; a status left out of
+ * the change stays as it is.
  */
 export const applyBuild = (
 	team: ReadonlyArray<TeamSlotDescriptor>,
@@ -209,7 +211,7 @@ export const applyBuild = (
 	if ((build.level ?? 0) > maxLevelOf({ buddy, superMega })) return undefined;
 	return team.map((slot, i) => {
 		if (i !== index) {
-			return takesBuddy && isBuddy(slot) ? { speciesId: slot.speciesId, moveset: slot.moveset } : slot;
+			return takesBuddy && isBuddy(slot) ? withoutRibbon(slot) : slot;
 		}
 		const best = context.defaultIvs(slot.speciesId);
 		const ivs = build.ivs && !best?.every((n, k) => n === build.ivs?.[k]) ? build.ivs : undefined;

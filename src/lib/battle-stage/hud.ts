@@ -60,6 +60,8 @@ export const LAYOUT = {
 	/** The teammates, always in sight: the first one the higher. */
 	card: { x: 327.7, size: 54.7, up: [362.7, 285.3] },
 	move: { gap: 149.6, up: 91.3, r: 37.7, waiting: 30 },
+	/** With three of them: how far apart the outer two are, and how much higher the one in the middle is. */
+	three: { gap: 223.4, raised: 46.6 },
 	/** How far a move is charged: its type, the bar, and the percentage after it. */
 	charge: { up: 91.3, disc: 24, x: 48, w: 246, h: 18, text: 341 },
 	prompt: { x: 17.6, w: 358, up: 288 },
@@ -107,8 +109,26 @@ const stamp = (ctx: Ctx, image: CanvasImageSource | undefined, x: number, y: num
 	if (image) ctx.drawImage(image, x - w / 2, y - h / 2, w, h);
 };
 
-/** The middle of the button of a Charged Move, from the left. */
-export const moveX = (i: number, count: number) => STAGE_W / 2 + (i - (count - 1) / 2) * LAYOUT.move.gap;
+/**
+ * Where the button of each Charged Move is: its middle from the left, how much higher than the others it is, and the key that presses it. Two
+ * are side by side. The third one of a Mega Pokémon, its “+” move, is between them and higher, wherever it is in the moveset; its key comes
+ * after those of the teammates, which are the same for every Pokémon.
+ */
+export const movePlaces = (
+	charged: ReadonlyArray<{ id: string }>
+): Array<{ x: number; raised: number; key: number }> => {
+	const { move, three } = LAYOUT;
+	const plus = charged.findIndex(({ id }) => id.endsWith('_PLUS'));
+	const middle = charged.length < 3 ? undefined : plus < 0 ? charged.length - 1 : plus;
+	const row = charged.map((_, i) => i).filter((i) => i !== middle);
+	const gap = middle === undefined ? move.gap : three.gap;
+	return charged.map((_, i) => {
+		if (i === middle) return { x: STAGE_W / 2, raised: three.raised, key: MIDDLE_KEY };
+		const at = row.indexOf(i);
+		return { x: STAGE_W / 2 + (at - (row.length - 1) / 2) * gap, raised: 0, key: at + 1 };
+	});
+};
+export const MIDDLE_KEY = 5;
 
 const stampType = (
 	ctx: Ctx,
@@ -483,7 +503,7 @@ const drawEffect = (ctx: Ctx, stage: Stage, effect: Effect, x: number, y: number
 	ctx.fillText(label, x, y);
 };
 
-/** A Charged Move: a dark disc that fills up with energy, and a button once there is enough. */
+/** A Charged Move: a dark disc that fills up with energy, and a button once there is enough. `h` is where the screen ends for it. */
 const drawMove = (
 	ctx: Ctx,
 	stage: Stage,
@@ -786,7 +806,8 @@ const drawCharge = (ctx: Ctx, stage: Stage, scene: StageHit, ms: number, h: numb
 	const { charged } = pokemonOf(stage, 0, after[0]);
 	// a press just before the scene begins is still seen to its end
 	if (press && charged[press.slot]?.name === stage.moveName(moveId)) {
-		drawPress(ctx, type, { x: moveX(press.slot, charged.length), y: h - LAYOUT.move.up }, (ms - press.at) / PRESS_MS);
+		const { x: middle, raised } = movePlaces(charged)[press.slot];
+		drawPress(ctx, type, { x: middle, y: h - raised - LAYOUT.move.up }, (ms - press.at) / PRESS_MS);
 	}
 	const start = Math.min(clamp01(t / 160), clamp01((left - CHARGED_MS) / 160));
 	shout(ctx, stage, stage.text.ready, h * 0.335, 34, '#ffffff', 1, start);
@@ -861,19 +882,21 @@ export const drawHud = (
 		ctx.globalAlpha *= scene && ms >= called ? clamp01((ms - called) / 200) : 1;
 		const charged = chargedOf(stage, 0, states[0]);
 		const against = stage.typesOf(states[1].formId, 1, states[1].slot);
-		const shade = ctx.createLinearGradient(0, h - 170, 0, h);
+		const places = movePlaces(charged);
+		const dark = 170 + Math.max(0, ...places.map(({ raised }) => raised));
+		const shade = ctx.createLinearGradient(0, h - dark, 0, h);
 		shade.addColorStop(0, 'rgb(20 27 50 / 0)');
 		shade.addColorStop(1, 'rgb(20 27 50 / 0.72)');
 		ctx.fillStyle = shade;
-		ctx.fillRect(0, h - 170, STAGE_W, 170);
+		ctx.fillRect(0, h - dark, STAGE_W, dark);
 		const { pressed: press } = player ?? {};
 		charged.forEach((move, i) => {
 			const all = ctx.globalAlpha;
 			// the one that was pressed is the one that is coming
 			if (press?.waiting && press.slot !== i) ctx.globalAlpha = all * 0.45;
 			const mine = press?.slot === i ? press : undefined;
-			const x = moveX(i, charged.length);
-			drawMove(ctx, stage, move, states[0].energy, stage.effect(move.type, against), x, h, ms, mine);
+			const { x, raised } = places[i];
+			drawMove(ctx, stage, move, states[0].energy, stage.effect(move.type, against), x, h - raised, ms, mine);
 			ctx.globalAlpha = all;
 		});
 	}

@@ -8,7 +8,7 @@ import { createSimContext, type SpeciesInfo } from '../pvp-sim/context';
 import type { RankedEntry } from '../pvp-sim/team-eval';
 import type { TeamSlotDescriptor } from '../team-analysis';
 import { Duel } from './duel';
-import { drawHud } from './hud';
+import { drawHud, LAYOUT, movePlaces } from './hud';
 import type { Ctx } from './paint';
 import { sceneAt, sidesAt } from './script';
 import type { Screen, Stage, StageTeam } from './stage';
@@ -111,6 +111,36 @@ const readBattle = (shields: ShieldCount, unannounced: boolean) => {
 	const names = (texts: Set<string>) => [...texts].some((text) => theirs.some((move) => text.includes(move)));
 	return { ...read, namedBefore: names(read.charging), namedAfter: names(read.thrown) };
 };
+
+describe('the buttons of the Charged Moves', () => {
+	const placed = (...ids: Array<string>) =>
+		movePlaces(ids.map((id) => ({ id }))).map(({ x, raised, key }) => [
+			Math.round(x),
+			Math.round(LAYOUT.move.up + raised),
+			key,
+		]);
+
+	it('are side by side when there are one or two', () => {
+		expect(placed('A')).toEqual([[197, 91, 1]]);
+		expect(placed('A', 'B')).toEqual([
+			[122, 91, 1],
+			[271, 91, 2],
+		]);
+	});
+
+	// measured on a screenshot of the game, 3 pixels to a point: discs at 254, 589 and 924 from the left, 273, 413 and 273 from the end
+	it('have the “+” move of a Mega Pokémon between the other two and higher, whatever its place in the moveset', () => {
+		const [left, middle, right] = [
+			[85, 91, 1],
+			[197, 138, 5],
+			[308, 91, 2],
+		];
+		expect(placed('A', 'B', 'C_PLUS')).toEqual([left, right, middle]);
+		expect(placed('A', 'C_PLUS', 'B')).toEqual([left, middle, right]);
+		expect(placed('C_PLUS', 'A', 'B')).toEqual([middle, left, right]);
+		expect(placed('A', 'B', 'C')).toEqual([left, right, middle]);
+	});
+});
 
 describe('the opponent’s Charged Move', () => {
 	beforeAll(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => paper().ctx }) }));

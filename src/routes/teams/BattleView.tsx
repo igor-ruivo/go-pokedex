@@ -290,14 +290,17 @@ const SingleBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: BattleVi
 					/>
 				) : (
 					<div className='r-bt-stage'>
-						<PhoneFrame lobby>
-							<BattleLobby
-								{...lobby}
-								problems={over.flatMap((m) =>
-									m ? [t('battle:overCap', { name: cleanName(m.pokemon.speciesName), cap: cpCap })] : []
-								)}
-							/>
-						</PhoneFrame>
+						{/* the room over the phone is around it, as in a battle */}
+						<div>
+							<PhoneFrame lobby>
+								<BattleLobby
+									{...lobby}
+									problems={over.flatMap((m) =>
+										m ? [t('battle:overCap', { name: cleanName(m.pokemon.speciesName), cap: cpCap })] : []
+									)}
+								/>
+							</PhoneFrame>
+						</div>
 					</div>
 				)}
 

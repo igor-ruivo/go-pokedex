@@ -2,6 +2,7 @@ import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import type { TeamLeague } from '../../DTOs/ITeamBuilder';
 import type { Sides } from '../../lib/battle-jobs';
 import {
 	decodeLineup,
@@ -50,6 +51,7 @@ import { useBattleJob, useTouched } from './useBattles';
 import { buildRulesOf, useFighters } from './useFighters';
 import { useRandomTeam } from './useRandomTeam';
 import { analyzeTeam } from './useTeamAnalysis';
+import type { TeamsData } from './useTeamsData';
 
 type Side = 0 | 1;
 type Team = ReadonlyArray<TeamSlotDescriptor>;
@@ -66,6 +68,24 @@ const MATCHUP_SHIELDS: Shields = [1, 1];
 const NOBODY: OpenLineup = Array.from({ length: LINEUP_SIZE }, () => undefined);
 const isWhole = (team: OpenLineup): team is Team => team.every((slot) => slot !== undefined);
 
+/** Both teams and the shields of an address, as text. Without any team in it they are those of this visit. */
+const battleOf = (params: URLSearchParams, league: TeamLeague) => {
+	const last = lastLineups.get(league);
+	const remembered = params.has('a') || params.has('b') ? undefined : last;
+	return {
+		a: params.get('a') ?? last?.a,
+		b: params.get('b') ?? remembered?.b,
+		s: params.get('s') ?? remembered?.s ?? null,
+	};
+};
+/** The player's team: the one of the address, or the last one they had. Nobody is put there for them. */
+const ownTeam = (raw: string | null | undefined, league: TeamLeague, data: TeamsData): OpenLineup =>
+	decodeLineup(raw, data) ??
+	decodeOpenLineup(raw, data) ??
+	decodeLineup(lastTeamFor(league), data) ??
+	decodeLineup(lastFought(league, 'team'), data) ??
+	NOBODY;
+
 /**
  * A battle of three against three, as in the GO Battle League: the player's team against one they picked, or against one they only
  * get to see in the battle. Each Pokémon is changed on its own, in the team builder's cards. Who fights is in the URL. Without that the
@@ -78,20 +98,9 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 	const cpCap = LEAGUE_CP[league];
 	const drawTeam = useRandomTeam(league, data);
 
-	const remembered = params.has('a') || params.has('b') ? undefined : lastLineups.get(league);
-	const rawA = params.get('a') ?? lastLineups.get(league)?.a;
-	const rawB = params.get('b') ?? remembered?.b;
-	const rawShields = params.get('s') ?? remembered?.s ?? null;
+	const { a: rawA, b: rawB, s: rawShields } = battleOf(params, league);
 	const shields = useMemo(() => decodeShields(rawShields), [rawShields]);
-	const mine = useMemo(
-		() =>
-			decodeLineup(rawA, data) ??
-			decodeOpenLineup(rawA, data) ??
-			decodeLineup(lastTeamFor(league), data) ??
-			decodeLineup(lastFought(league, 'team'), data) ??
-			NOBODY,
-		[rawA, data, league]
-	);
+	const mine = useMemo(() => ownTeam(rawA, league, data), [rawA, data, league]);
 	/** The player's team, once it is one. */
 	const team = isWhole(mine) ? mine : undefined;
 	/** It was picked just now, and isn't only the one from before: then it is theirs in the team builder too. */
@@ -183,14 +192,28 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 			...(b?.some(Boolean) ? { b: encodeOpenLineup(b) } : {}),
 			...(encodeShields(with_) === encodeShields(DEFAULT_SHIELDS) ? {} : { s: encodeShields(with_) }),
 		});
-	const save = (a: OpenLineup, b: OpenLineup | undefined, with_ = shields, now: Partial<typeof round> = {}) => {
+	/**
+	 * The battle as it was last asked for. The address has every change at once, but the cards only once all of the page is drawn again, which
+	 * takes a slow phone a second or more: a change made to what they show would undo the one before it.
+	 */
+	const asked = () => {
+		const raw = battleOf(new URLSearchParams(window.location.search), league);
+		return {
+			a: raw.a === rawA ? mine : ownTeam(raw.a, league, data),
+			b: raw.b === rawB ? picked : decodeOpenLineup(raw.b, data),
+			s: decodeShields(raw.s),
+		};
+	};
+	/** Changes some of the battle, and leaves the rest as it is. */
+	const save = (change: Partial<ReturnType<typeof asked>>, now: Partial<typeof round> = {}) => {
+		const { a, b, s } = { ...asked(), ...change };
 		// (a fight that begins right away brings the phone into sight itself)
 		if (!now.n) touched.hold();
 		// the address only changes in a transition, and all of it has to change at once
 		startTransition(() => {
 			// changing a team or the rules is not asking to fight right away
 			setRound((last) => ({ ...last, n: 0, ...now }));
-			setParams(linkTo(a, b, with_), { replace: true, preventScrollReset: true });
+			setParams(linkTo(a, b, s), { replace: true, preventScrollReset: true });
 		});
 	};
 	const reveal = () => {
@@ -199,32 +222,48 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 	};
 	/** Hides the opponent, all but those that stay picked. */
 	const hide = (keep?: OpenLineup) => {
-		save(mine, keep, shields, { rival: drawTeam(round.rival), hidden: true, met: false });
+		save({ b: keep }, { rival: drawTeam(round.rival), hidden: true, met: false });
 	};
 	/** Another opponent at random, there to see. */
-	const drawRival = (n: number) => save(mine, drawTeam(theirs), shields, { n, hidden: false, met: false });
-	const setTeam = (side: Side, next: OpenLineup) => (side === 0 ? save(next, picked) : save(mine, next));
-	const setSlot = (side: Side, index: number, slot: TeamSlotDescriptor) =>
-		setTeam(
-			side,
-			shown[side].map((s, i) => (i === index ? slot : s))
-		);
-	const setBuild = (side: Side, index: number, build: BuildChange): boolean => {
-		// the others matter too: a team has one Best Buddy
-		const present = shown[side].flatMap((slot, place) => (slot ? [{ slot, place }] : []));
-		const next = applyBuild(
-			present.map(({ slot }) => slot),
-			present.findIndex(({ place }) => place === index),
-			build,
-			buildRulesOf(data, cpCap)
-		);
-		if (!next) return false;
-		setTeam(
-			side,
-			shown[side].map((_, i) => next[present.findIndex(({ place }) => place === i)])
-		);
-		return true;
+	const drawRival = (n: number) => save({ b: drawTeam(theirs) }, { n, hidden: false, met: false });
+	/** Draws another team for the player. */
+	const drawMine = () => {
+		const drawn = drawTeam(mine.filter((slot) => slot !== undefined));
+		if (drawn) setTeam(0, drawn);
 	};
+	const setTeam = (side: Side, next: OpenLineup) => save(side === 0 ? { a: next } : { b: next });
+	/** Changes a team by one of its cards: the Pokémon on it may have another place by now, or none. */
+	const change = (
+		side: Side,
+		index: number,
+		next: (team: OpenLineup, place: number) => OpenLineup | undefined
+	): boolean => {
+		const { a, b } = asked();
+		const team = side === 0 ? a : known ? (fillLineup(b, round.rival ?? [], data) ?? theirs) : (b ?? NOBODY);
+		const on = shown[side][index];
+		const place = on ? team.findIndex((slot) => slot?.speciesId === on.speciesId) : index;
+		const changed = place < 0 ? undefined : next(team, place);
+		if (changed) setTeam(side, changed);
+		return !!changed;
+	};
+	const setSlot = (side: Side, index: number, to: (now: TeamSlotDescriptor | undefined) => OpenLineup[number]) =>
+		change(side, index, (team, place) => team.map((slot, i) => (i === place ? to(slot) : slot)));
+	const setLead = (side: Side, index: number) =>
+		change(side, index, (team, place) =>
+			place > 0 ? [team[place], ...team.filter((_, i) => i !== place)] : undefined
+		);
+	const setBuild = (side: Side, index: number, build: BuildChange): boolean =>
+		change(side, index, (team, at) => {
+			// the others matter too: a team has one Best Buddy
+			const present = team.flatMap((slot, place) => (slot ? [{ slot, place }] : []));
+			const next = applyBuild(
+				present.map(({ slot }) => slot),
+				present.findIndex(({ place }) => place === at),
+				build,
+				buildRulesOf(data, cpCap)
+			);
+			return next && team.map((_, i) => next[present.findIndex(({ place }) => place === i)]);
+		});
 	const openMatchup = (i: number, j: number) => {
 		if (!team) return;
 		setParams(
@@ -244,6 +283,12 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 		</ActionButton>
 	);
 
+	const randomButton = (
+		<ActionButton label={t('battle:team.randomYours')} onClick={drawMine}>
+			<ShuffleIcon />
+		</ActionButton>
+	);
+
 	const titles = [t('battle:team.yours'), t('battle:team.rival')] as const;
 	const lobby: Lobby = {
 		league,
@@ -254,6 +299,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 				note: team ? undefined : t('battle:team.pickYours'),
 				fighters: fighters[0],
 				shields: shields[0],
+				action: randomButton,
 				onPick: (slot) => setPickerFor({ side: 0, slot }),
 			},
 			{
@@ -284,9 +330,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 						on: i === 0,
 						label: t('battle:team.lead'),
 						hint: t('battle:team.makeLead', { name: fighters[side][i]?.name }),
-						onToggle: () => {
-							if (i > 0) setTeam(side, [slot, ...shown[side].filter((_, k) => k !== i)]);
-						},
+						onToggle: () => setLead(side, i),
 					}
 				}
 				unknown={
@@ -295,12 +339,12 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 				// one that was picked among hidden ones can be hidden again
 				onRemove={
 					side === 1 && slot && round.hidden && !round.met
-						? () => hide(shown[1].map((other, k) => (k === i ? undefined : other)))
+						? () => hide(asked().b?.map((other) => (other?.speciesId === slot.speciesId ? undefined : other)))
 						: undefined
 				}
 				onChangePokemon={() => setPickerFor({ side, slot: i })}
 				onMove={(moveIndex, moveId) =>
-					slot && setSlot(side, i, { ...slot, moveset: withMove(slot.moveset, moveIndex, moveId) })
+					setSlot(side, i, (now) => now && { ...now, moveset: withMove(now.moveset, moveIndex, moveId) })
 				}
 				onBuild={(_, build) => setBuild(side, i, build)}
 			/>
@@ -349,12 +393,17 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					/>
 				) : (
 					<div className='r-bt-stage'>
-						<PhoneFrame lobby>
-							<BattleLobby
-								{...lobby}
-								problems={over.map((m) => t('battle:overCap', { name: cleanName(m.pokemon.speciesName), cap: cpCap }))}
-							/>
-						</PhoneFrame>
+						{/* the room over the phone is around it, as in a battle */}
+						<div>
+							<PhoneFrame lobby>
+								<BattleLobby
+									{...lobby}
+									problems={over.map((m) =>
+										t('battle:overCap', { name: cleanName(m.pokemon.speciesName), cap: cpCap })
+									)}
+								/>
+							</PhoneFrame>
+						</div>
 					</div>
 				)}
 
@@ -364,15 +413,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					action={
 						<span className='r-bt-acts'>
 							<SavedPokemon {...saved} compact team={mine} onTeam={(next) => setTeam(0, next)} />
-							<ActionButton
-								label={t('battle:team.randomYours')}
-								onClick={() => {
-									const drawn = drawTeam(mine.filter((slot) => slot !== undefined));
-									if (drawn) setTeam(0, drawn);
-								}}
-							>
-								<ShuffleIcon />
-							</ActionButton>
+							{randomButton}
 							{team && <CopyLink search={() => linkTo(team, known ? theirs : picked)} />}
 						</span>
 					}
@@ -427,7 +468,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					)}
 					<section className='r-tm-panel r-bt-rules'>
 						<h2 className='r-bt-h'>{t('battle:team.rulesHeading')}</h2>
-						<ShieldPicker titles={titles} shields={shields} onPick={(next) => save(mine, picked, next)} />
+						<ShieldPicker titles={titles} shields={shields} onPick={(next) => save({ s: next })} />
 						<p className='r-bt-text'>{t('battle:team.shields')}</p>
 						<p className='r-bt-text'>{t('battle:team.rules', { seconds: SWITCH_TIME / 1000 })}</p>
 					</section>
@@ -443,7 +484,7 @@ export const TeamBattleView = ({ league, leagueLabel, data, ctx, onPlayed }: Bat
 					slot={others.filter(Boolean).length}
 					onSetMember={(_, speciesId) => {
 						const slot = recommendedFighter(speciesId, data);
-						if (slot) setSlot(pickerFor.side, pickerFor.slot, slot);
+						if (slot) setSlot(pickerFor.side, pickerFor.slot, () => slot);
 					}}
 					onClose={() => setPickerFor(undefined)}
 					tools={

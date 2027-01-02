@@ -17,7 +17,7 @@ import type { IGamemasterPokemon } from '../../DTOs/IGamemasterPokemon';
 import { compareToAI, ratingsOf, turnClock, type Winner } from '../../lib/battle-sim';
 import type { Ask, Duel } from '../../lib/battle-stage/duel';
 import { firstForm, formsOf, preyOf, PREYS } from '../../lib/battle-stage/forms';
-import { LAYOUT, matesOf, moveX, nextBox } from '../../lib/battle-stage/hud';
+import { LAYOUT, matesOf, MIDDLE_KEY, movePlaces, nextBox } from '../../lib/battle-stage/hud';
 import { drawStage, spriteSize } from '../../lib/battle-stage/scene';
 import { buildScript, lengthOf, momentOf, type StageScript, TURN_MS, turnAt } from '../../lib/battle-stage/script';
 import { STAGE_W } from '../../lib/battle-stage/stadium';
@@ -199,6 +199,11 @@ const DuelPad = ({
 	const { slot: active, reserves } = duel;
 	const fighter = team[active];
 	const { charged } = fighter;
+	const places = movePlaces(charged);
+	const placesRef = useRef(places);
+	placesRef.current = places;
+	// three are next to each other: none is over another
+	const wide = charged.length > 2 ? LAYOUT.three.gap / 2 : 120;
 	const wait = Math.ceil(duel.switchWait / 1000);
 	const { start } = duel.log;
 	const hps = duel.log.entries.at(-1)?.after[0].team ?? start[0].team;
@@ -218,6 +223,7 @@ const DuelPad = ({
 		const down = (e: KeyboardEvent) => {
 			if (e.ctrlKey || e.metaKey || e.altKey) return;
 			const slot = Number(e.key) - 1;
+			const move = placesRef.current.findIndex(({ key }) => key === slot + 1);
 			if (e.key === 'Escape') onPause();
 			else if (e.key === ' ' || e.key === 'Enter') {
 				if (!(e.target instanceof HTMLElement && e.target.matches('.r-bt-hit, .r-bt-auto'))) duel.press();
@@ -228,7 +234,9 @@ const DuelPad = ({
 					if (!e.repeat) duel.answerShield(slot === 0);
 				} else if (duel.ask?.kind === 'replace') {
 					if (!e.repeat) duel.switchTo(duel.reserves[slot]);
-				} else if (!duel.throwMove(slot)) duel.press();
+				} else if (!duel.throwMove(move)) duel.press();
+			} else if (slot + 1 === MIDDLE_KEY && move >= 0) {
+				if (!duel.throwMove(move)) duel.press();
 			} else if (slot === 2 || slot === 3) duel.switchTo(duel.reserves[slot - 2]);
 			else return;
 			e.preventDefault();
@@ -290,8 +298,8 @@ const DuelPad = ({
 					<Hit
 						key={i}
 						label={m.name}
-						hotkey={i + 1}
-						style={low(moveX(i, charged.length) - 60, 8, 120, 126)}
+						hotkey={places[i].key}
+						style={low(places[i].x - wide / 2, 8 + places[i].raised, wide, 126)}
 						// until it is charged it is a part of the field like any other: a tap on it attacks
 						onPress={(finger) => {
 							if (!duel.throwMove(i)) attack(finger);
@@ -1017,6 +1025,8 @@ export const BattleStage = ({
 			: auto
 				? t('battle:duel.keysAuto')
 				: t('battle:duel.keys');
+	/** The third Charged Move of a Mega Pokémon has a key of its own. */
+	const middle = teams[0].flatMap(({ charged }) => charged.filter((_, i) => movePlaces(charged)[i].key === MIDDLE_KEY));
 	const label = playing ? t('battle:pause') : duel ? t('battle:duel.resume') : t('battle:play');
 	return (
 		<>
@@ -1098,7 +1108,9 @@ export const BattleStage = ({
 					</PhoneFrame>
 
 					{/* the phone shows everything else there is to do */}
-					{(inLobby || duel) && <p className='r-bt-keys'>{keys}</p>}
+					{(inLobby || duel) && (
+						<p className='r-bt-keys'>{[keys, ...middle.map(({ name }) => `${MIDDLE_KEY}: ${name}`)].join(' ')}</p>
+					)}
 					{!inLobby && (
 						<div className='r-bt-player'>
 							{!duel && (

@@ -166,6 +166,22 @@ describe('applyBuild — the team after a build change', () => {
 		expect(next.filter((s) => s.buddy)).toHaveLength(1);
 	});
 
+	it('leaves the old Best Buddy a Super Max Mega, at the level that still gives it', () => {
+		const ribbon = { ivs: [4, 15, 15] as SlotIvs, level: 50.5, buddy: true };
+		const after = (mega: Partial<TeamSlotDescriptor>) =>
+			applyBuild(
+				[slot('venusaur_mega', { buddy: true, superMega: true, ...mega }), slot('medicham')],
+				1,
+				ribbon,
+				context
+			)![0];
+		expect(after({ level: 53 })).toEqual(slot('venusaur_mega', { level: 52, superMega: true }));
+		expect(after({ ivs: [1, 15, 15], level: 20 })).toEqual(
+			slot('venusaur_mega', { ivs: [1, 15, 15], level: 20, superMega: true })
+		);
+		expect(after({})).toEqual(slot('venusaur_mega', { superMega: true }));
+	});
+
 	it('keeps the buddy of a team when another member is changed without the ribbon', () => {
 		const withBuddy = [slot('azumarill', { level: 51, buddy: true }), slot('medicham')];
 		const next = applyBuild(withBuddy, 1, { ivs: [5, 15, 14], level: undefined }, context)!;

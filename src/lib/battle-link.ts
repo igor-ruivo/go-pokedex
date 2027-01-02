@@ -13,6 +13,7 @@ import {
 	speciesFamilyKey,
 	TEAM_ROLES,
 	type TeamSlotDescriptor,
+	withoutRibbon,
 } from './team-analysis';
 import type { TeamRulesData } from './team-combinations';
 import { sanitizeTeam } from './team-sanitize';
@@ -140,11 +141,7 @@ export const placeInLineup = (
 	return {
 		place: at,
 		team: team.map((other, i) =>
-			i === at
-				? slot
-				: other && isBuddy(other) && isBuddy(slot)
-					? { speciesId: other.speciesId, moveset: other.moveset }
-					: other
+			i === at ? slot : other && isBuddy(other) && isBuddy(slot) ? withoutRibbon(other) : other
 		),
 	};
 };

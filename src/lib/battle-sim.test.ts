@@ -361,6 +361,13 @@ describe('battle links', () => {
 			const buddy: TeamSlotDescriptor = { ...a, ivs: [15, 15, 15], level: 51, buddy: true };
 			const placed = placeInLineup([buddy, b, c], 1, { ...other, buddy: true }, data);
 			expect(placed?.team).toEqual([a, { ...other, buddy: true }, c]);
+			const both: TeamSlotDescriptor = { ...buddy, level: 53, superMega: true };
+			expect(placeInLineup([both, b, c], 1, { ...other, buddy: true }, data)?.team[0]).toEqual({
+				...a,
+				ivs: [15, 15, 15],
+				level: 52,
+				superMega: true,
+			});
 		});
 
 		it('is no second Mega', () => {

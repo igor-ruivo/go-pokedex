@@ -495,6 +495,28 @@ export const exceedsNormalLevel = (slot: Pick<TeamSlotDescriptor, 'level' | 'sup
 export const isBuddy = (slot: Pick<TeamSlotDescriptor, 'buddy' | 'level' | 'superMega'>): boolean =>
 	slot.buddy === true || exceedsNormalLevel(slot);
 
+/**
+ * A Best Buddy after another Pokémon of its team took the ribbon: back to the defaults. Only the ribbon is gone, though: a Super Max Mega
+ * still is one, with its IVs, and at most at the level that gives it.
+ */
+export const withoutRibbon = ({
+	speciesId,
+	moveset,
+	ivs,
+	level,
+	superMega,
+}: TeamSlotDescriptor): TeamSlotDescriptor => ({
+	speciesId,
+	moveset,
+	...(superMega
+		? {
+				...(ivs ? { ivs } : {}),
+				...(level !== undefined ? { level: Math.min(level, maxLevelOf({ superMega })) } : {}),
+				superMega,
+			}
+		: {}),
+});
+
 /** Levels go up to 53 (50, plus a Best Buddy's 1, plus a Super Max Mega's 2), in steps of 0.5. */
 export const isSlotLevel = (value: unknown): value is number =>
 	typeof value === 'number' && value >= 1 && value <= 53 && Number.isInteger(value * 2);
