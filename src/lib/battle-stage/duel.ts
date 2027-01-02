@@ -86,6 +86,10 @@ export class Duel {
 	private wantedNext: number | undefined;
 	private tappedAt = -Infinity;
 	private holding = false;
+	/** Whether they began the turn that is on doing nothing, though they could. */
+	private idle = false;
+	/** Their Fast Move that had only just begun when a Charged Move or a switch took its place: it is still seen to come to rest. */
+	private gaveWay: StageHit | undefined;
 	constructor(
 		ctx: SimContext,
 		slots: readonly [TeamSlots, TeamSlots],
@@ -173,7 +177,8 @@ export class Duel {
 	}
 
 	/**
-	 * Calls a Charged Move, if the energy for it is there: it begins at the next tick, or a turn after the Fast Move that is on is over.
+	 * Calls a Charged Move, if the energy for it is there: it begins at the next tick, instead of a Fast Move that has only just begun, or a
+	 * turn after the one that is on is over.
 	 */
 	throwMove(slot: number) {
 		const mine = this.battle.getActive(0);
@@ -187,7 +192,10 @@ export class Duel {
 		return true;
 	}
 
-	/** Sends in a teammate, by its place in the team: for the one that fainted, or as soon as the Fast Move that is on is over. */
+	/**
+	 * Sends in a teammate, by its place in the team: for the one that fainted, or at the next tick, instead of a Fast Move that has only just
+	 * begun, or as soon as the one that is on is over.
+	 */
 	switchTo(slot: number) {
 		if (this.ask && !this.answerable) return false;
 		const replacing = this.next?.kind === 'replace';
@@ -255,27 +263,47 @@ export class Duel {
 		return [this.shielding, from(this.decidedAt + ANSWERED_MS)];
 	}
 
+	/** Who they have called in, asked as a turn they can switch in begins, and again as it ends. */
 	private swap(): number | undefined {
 		const slot = this.wantedNext;
 		this.wantedNext = undefined;
+		if (slot !== undefined && this.next?.kind === 'end') this.takeBack();
 		return slot;
 	}
 	/** What the player does in a turn they can act in, asked by the engine. */
 	private act(): 'fast' | number | undefined {
+		this.idle = false;
+		this.gaveWay = undefined;
 		const wanted = this.take();
 		if (wanted !== undefined) return wanted;
 		if (this.auto || this.holding || this.ms - this.tappedAt <= TAP_MEMORY) {
 			this.tappedAt = -Infinity;
 			return 'fast';
 		}
+		this.idle = true;
 		this.idleTurns++;
 		return undefined;
 	}
-	/** The Charged Move they have called since the turn began, asked as it ends: it was not idle after all. */
+	/** The Charged Move they have called since the turn began, asked as it ends. */
 	private call(): number | undefined {
 		const wanted = this.take();
-		if (wanted !== undefined) this.idleTurns--;
+		if (wanted !== undefined) this.takeBack();
 		return wanted;
+	}
+	/** What they did as the turn that ends began no longer counts: it was not idle after all, and a Fast Move gives way. */
+	private takeBack() {
+		if (this.idle) this.idleTurns--;
+		this.idle = false;
+		const turn = this.battle.getTurns();
+		const begun = this.script.hits.findLast(
+			({ entry }) => entry.actor === 0 && entry.category === 'fast' && entry.startTurn === turn
+		);
+		if (begun) {
+			const { start, impact } = begun;
+			const at = turnStart(turn + 1, this.script.shift);
+			// it never lands
+			this.gaveWay = { ...begun, start: Infinity, impact: Infinity, end: Infinity, halted: { start, impact, at } };
+		}
 	}
 	/** Hands the Charged Move they have called over to the battle. */
 	private take(): number | undefined {
@@ -297,8 +325,11 @@ export class Duel {
 				({ entry, start }) => entry.category === 'charged' && entry.actor === 0 && start >= press.at
 			)?.start;
 			const now = this.log.entries.at(-1)?.after[0];
-			// the one that was to use it is gone
-			if (now && (now.hp <= 0 || now.slot !== press.by)) this.pressedMove = undefined;
+			// the one that was to use it is gone, and it was not meant for who comes in
+			if (now && (now.hp <= 0 || now.slot !== press.by)) {
+				this.pressedMove = undefined;
+				this.wanted = undefined;
+			}
 		}
 		return script;
 	}
@@ -307,6 +338,7 @@ export class Duel {
 	private build(): StageScript {
 		const script = buildScript(this.log, this.held);
 		if (!this.next) return script;
+		if (this.gaveWay) script.hits.push(this.gaveWay);
 		const { ask } = this;
 		const now = this.log.entries.at(-1)?.after ?? this.log.start;
 		const last = script.hits.findLast((h) => h.entry.category === 'charged');

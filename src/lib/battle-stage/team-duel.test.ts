@@ -340,6 +340,90 @@ describe('the player of a team', () => {
 		expect(duel.switchTo(0)).toBe(false);
 	});
 
+	it('comes in on the next tick when they are called as a Fast Move lands, also with a finger that stays on the field', () => {
+		let [checked, later] = [0, 0];
+		matches.slice(0, 24).forEach((teams, i) => {
+			const { turns } = ctx.moves[teams[0][0].moveset[0]];
+			for (const auto of [true, false]) {
+				for (const late of [0, 1, 250, 498, 501]) {
+					const duel = new Duel(ctx, teams, [0, 0], seeded(i));
+					duel.auto = auto;
+					if (!auto) duel.press();
+					const landed = () => movesOf(duel.log).filter((e) => e.actor === 0);
+					while (landed().length < 2) duel.tick(1);
+					const [, paid] = landed();
+					const at = duel.ms;
+					while (duel.ms < at + late) duel.tick(1);
+					expect(duel.switchTo(1)).toBe(true);
+					while (!swapsOf(duel.log).some((e) => e.actor === 0) && !duel.finished) duel.tick(1);
+					// a Charged Move of the opponent's in between is another matter
+					if (movesOf(duel.log).some((e) => e.category === 'charged')) continue;
+					const [swap] = swapsOf(duel.log).filter((e) => e.actor === 0);
+					expect(swap.slot).toBe(1);
+					expect(swap.turn - paid.turn, `${label(teams)} ${late}`).toBe(late < TURN_MS ? 1 : turns + 1);
+					// what gave way to it never lands
+					expect(landed().filter((e) => e.turn > paid.turn)).toHaveLength(late < TURN_MS ? 0 : 1);
+					expect(duel.idleTurns).toBe(0);
+					if (late < TURN_MS) checked++;
+					else later++;
+				}
+			}
+		});
+		expect(checked).toBeGreaterThan(100);
+		expect(later).toBeGreaterThan(20);
+	});
+
+	it('does not hand a Charged Move that was called for one Pokémon to the one that comes in for it', () => {
+		const [called, after] = [
+			{ switch: 0, faint: 0 },
+			{ switch: 0, faint: 0 },
+		];
+		matches.forEach((teams, i) => {
+			const duel = new Duel(ctx, teams, [0, 0], seeded(i));
+			duel.auto = true;
+			const most = Math.max(...teams[0][0].moveset.slice(1).map((id) => ctx.moves[id].energy));
+			let [landed, landedAt, entries, waiting, sent] = [0, 0, 0, false, false];
+			const gone = new Set<number>();
+			play(
+				duel,
+				() => {
+					if (duel.ask?.kind === 'replace') duel.switchTo(duel.reserves[0]);
+					waiting = false;
+					if (duel.ask) return;
+					const own = duel.log.entries.filter((e) => e.actor === 0 && e.category === 'fast').length;
+					if (own !== landed) [landed, landedAt] = [own, duel.ms];
+					const [{ hp, energy }] = duel.log.entries.at(-1)?.after ?? duel.log.start;
+					// the first one leaves with the energy for any move, called in the middle of a Fast Move…
+					if (!sent && energy >= most && duel.ms > landedAt + 600) sent = duel.switchTo(duel.reserves[0]);
+					// …and a Charged Move tapped while the switch goes through, or as it is about to faint
+					if (duel.called === undefined && ((sent && duel.slot === 0) || hp < 25)) duel.throwMove(0);
+					waiting = Boolean(duel.pressed?.waiting);
+				},
+				() => {
+					const added = duel.log.entries.slice(entries);
+					entries = duel.log.entries.length;
+					const switched = added.find((e) => e.category === 'switch' && e.actor === 0 && !e.fainted);
+					if (waiting && switched) called.switch++;
+					const [now] = duel.log.entries.at(-1)?.after ?? duel.log.start;
+					if (now.hp > 0 || gone.has(now.slot)) return;
+					gone.add(now.slot);
+					if (waiting && duel.reserves.length > 0) called.faint++;
+				}
+			);
+			for (const swap of swapsOf(duel.log).filter((e) => e.actor === 0)) {
+				const since = duel.log.entries.slice(duel.log.entries.indexOf(swap) + 1);
+				const next = since.findIndex((e) => e.actor === 0);
+				const own = since[next];
+				// a Charged Move of the opponent's, or one of theirs that comes in, is another matter
+				if (!own || own.category === 'switch' || since.slice(0, next).some((e) => e.category !== 'fast')) continue;
+				expect(own.startTurn - swap.turn, label(teams)).toBe(swap.fainted ? 2 : 1);
+				after[swap.fainted ? 'faint' : 'switch']++;
+			}
+		});
+		expect(Math.min(called.switch, called.faint), JSON.stringify(called)).toBeGreaterThan(3);
+		expect(Math.min(after.switch, after.faint), JSON.stringify(after)).toBeGreaterThan(10);
+	});
+
 	it('does what they asked for last: a move or a switch', () => {
 		const duel = new Duel(ctx, match, [0, 0], seeded(3));
 		play(duel, () => {

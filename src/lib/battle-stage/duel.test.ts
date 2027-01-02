@@ -238,6 +238,55 @@ describe('Duel', () => {
 		expect(checked).toBe(3);
 	});
 
+	it('begins it in the turn its energy is there for, also with a finger that stays on the field', () => {
+		let [checked, gaveWay] = [0, 0];
+		slots.slice(0, 40).forEach((mine, i) => {
+			const [cost] = ctxCosts(mine);
+			const theirs = slots[(i * 7 + 3) % slots.length];
+			/** How many turns after the one that brought the energy the move came, tapped so much later, by itself or by hand. */
+			const waited = (late: number, auto: boolean) => {
+				const duel = new Duel(ctx, [[mine], [theirs]], [0, 0], seeded(i));
+				duel.auto = auto;
+				const energy = () => (duel.log.entries.at(-1)?.after ?? duel.log.start)[0].energy;
+				if (!auto) duel.press();
+				while (energy() < cost && !duel.finished) duel.tick(1);
+				const paid = duel.log.entries.at(-1)!;
+				const upAt = duel.ms;
+				// a Charged Move of theirs in between is another matter
+				if (duel.finished || paid.actor !== 0 || paid.category !== 'fast') return undefined;
+				while (duel.ms < upAt + late) duel.tick(1);
+				if (!duel.throwMove(0)) return undefined;
+				while (!duel.finished && !duel.log.entries.some((e) => e.actor === 0 && e.category === 'charged')) duel.tick(1);
+				const entries = moves(duel.log.entries);
+				const thrown = entries.find((e) => e.actor === 0 && e.category === 'charged');
+				// nor does anyone act in the turn after one of theirs
+				if (!thrown || entries.find((e) => e.category === 'charged') !== thrown) return undefined;
+				// nothing of the one that gave way counts
+				expect(entries.filter((e) => e.actor === 0 && e.category === 'fast' && e.turn >= thrown.turn)).toEqual([]);
+				const rest = duel.script.hits.filter((h) => h.halted && h.impact === Infinity && h.entry.actor === 0);
+				gaveWay += rest.length;
+				for (const { entry, halted } of rest) {
+					expect(entry.startTurn).toBe(thrown.turn);
+					expect(halted!.at - halted!.start).toBe(TURN_MS);
+				}
+				return thrown.turn - paid.turn;
+			};
+			for (const auto of [true, false]) {
+				for (const late of [0, 1, 250, 498]) {
+					const turns = waited(late, auto);
+					if (turns === undefined) continue;
+					expect(turns, `${mine.speciesId} ${late}`).toBe(1);
+					checked++;
+				}
+				// a turn later the next Fast Move is on for good
+				const turns = waited(501, auto);
+				if (turns !== undefined) expect(turns).toBe(1 + ctx.moves[mine.moveset[0]].turns);
+			}
+		});
+		expect(checked).toBeGreaterThan(40);
+		expect(gaveWay).toBeGreaterThan(40);
+	});
+
 	it('says that an attack comes before it offers a shield, and takes no tap for an answer that was meant for the field', () => {
 		const duel = new Duel(ctx, [[slots[0]], [slots[1]]], [2, 0], seeded(6));
 		let early = 0;

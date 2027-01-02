@@ -82,9 +82,9 @@ export interface Duelist {
 	side: Side;
 	/** What they do now that they can act: a Fast Move, the Charged Move in a slot, or nothing this turn. */
 	act: () => 'fast' | number | undefined;
-	/** The Charged Move they have called during a turn they had begun doing nothing in, if any. */
+	/** The Charged Move they have called during a turn they had begun doing nothing in, or a Fast Move, if any. */
 	call?: () => number | undefined;
-	/** The teammate they switch to now that they can, by its place in the team, if any. */
+	/** The teammate they switch to now that they can, by its place in the team, if any: asked as a turn begins, and again as it ends. */
 	swap?: () => number | undefined;
 	/** How long they have just taken to pick who comes in for one that fainted, in milliseconds. */
 	picked?: () => number;
@@ -138,7 +138,8 @@ export interface DuelStep {
  *   the Attack of the first two.
  * - A Minior begins in its shell. There, it does only in simulate mode.
  * - It is over after 4:30. There, only what is simulated ends, after 4 minutes: what one plays goes on for as long as it takes.
- * - A Charged Move called in the middle of a turn still counts in it.
+ * - A Charged Move or a switch called in the middle of a turn still counts in it. There, a turn is only taken half a second after the last
+ *   one, and what was tapped last counts: it comes instead of the Fast Move that was to begin, also with its auto-tap on.
  *
  * Nor are its accidents. These are from its AI thinking with the real
  * Pokémon, in battles that leave traces on them:
@@ -316,10 +317,11 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 
 	/**
 	 * A battle against the AI, for someone to play, between Pokémon or between teams. It stands still before each turn and before the
-	 * turn ends, for whoever runs it to keep the time: what is done in a turn is decided as it begins, except for a Charged Move,
-	 * which can be called for as long as it lasts, and everything comes of it as it ends. It also does wherever the game asks something: whether
-	 * they use a shield (the answer to `shield`), and who comes in for a Pokémon that fainted (its place in the team, the answer to
-	 * `replace`). Charged Moves are always fully charged. What happens is written to `log`.
+	 * turn ends, for whoever runs it to keep the time: what is done in a turn is decided as it begins, except for a Charged Move or a switch,
+	 * which can be called for as long as it lasts, also instead of a Fast Move that began in it, and everything comes of it as it ends.
+	 * It also does wherever the game asks something: whether they use a shield (the answer to `shield`), and who comes in for a
+	 * Pokémon that fainted (its place in the team, the answer to `replace`). Charged Moves are always fully charged. What happens is
+	 * written to `log`.
 	 */
 	*duel(match: Match, log: BattleLog): Generator<DuelStep, void, number | boolean | undefined> {
 		// always the two on the field: it changes with them
@@ -338,7 +340,7 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			this.beginTurn(...both);
 			if (player) {
 				yield { kind: 'end' };
-				this.callCharged(player, both);
+				this.callLate(player, both);
 			}
 			while (this.actionIndex < this.turnActions.length) {
 				const action = this.turnActions[this.actionIndex];
@@ -388,19 +390,28 @@ export class SimBattle implements BattleLink, ActionLogicBattle {
 			log.turns = this.lastProcessedTurn;
 		}
 	}
-	/** The player's Charged Move, when it was called during the turn that ends: only if they were free to act in it. */
-	private callCharged(player: Duelist, both: readonly [SimPokemon, SimPokemon]) {
+	/**
+	 * The player's Charged Move or switch, when it was called during the turn that ends: only if they were free to act in it. A Fast Move that
+	 * began in this very turn gives way to it: with a finger that stays on the field, one begins in the instant the last one lands.
+	 */
+	private callLate(player: Duelist, both: readonly [SimPokemon, SimPokemon]) {
 		const poke = both[player.side];
-		if (
-			poke.cooldown > 0 ||
-			this.previousTurnActions.some((a) => a.type === 'charged') ||
-			this.getPendingActions().some((a) => a.actor === player.side)
-		)
-			return;
-		const slot = player.call?.();
-		if (slot === undefined) return;
-		poke.cooldown += DELTA_TIME;
-		this.turnActions.push(this.chargedAction(poke, both[player.side === 0 ? 1 : 0], slot));
+		const begun = this.getPendingActions().find((a) => a.actor === player.side);
+		const free = begun ? begun.type === 'fast' && begun.turn === this.turns : poke.cooldown === 0;
+		// in the turn after a Charged Move nobody acts, and whoever switches in it has done so as it began
+		if (!free || this.previousTurnActions.some((a) => a.type === 'charged')) return;
+		const next = this.switchOf(player);
+		const slot = next === undefined ? player.call?.() : undefined;
+		if (next === undefined && slot === undefined) return;
+		this.turnActions = this.turnActions.filter((a) => a !== begun);
+		this.queuedActions = this.queuedActions.filter((a) => a !== begun);
+		if (slot !== undefined) {
+			poke.cooldown = DELTA_TIME;
+			this.turnActions.push(this.chargedAction(poke, both[player.side === 0 ? 1 : 0], slot));
+		} else {
+			poke.cooldown = 0;
+			this.turnActions.push(createAction('switch', player.side, this.turns, next!, poke.priority + SWITCH_PRIORITY));
+		}
 		this.sortTurnActions();
 	}
 
